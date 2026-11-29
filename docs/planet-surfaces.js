@@ -10,11 +10,10 @@ const days = [10,12,7,8.5,17,11,18,10,9,42];
 const atmospheres = [[52,115,235],[120,60,24],[69,51,30],[75,61,38],
   [0,0,0],[39,107,121],[125,87,42],[35,68,148],[0,0,0],[0,0,0]];
 
-function surface(host, index, atlas) {
+function surface(canvas, index, atlas, compact) {
   const sun = index === 9, ringed = index === 3;
   const extent = ringed ? 2.25 : 1;
-  const size = Math.round((sun ? 112 : 104) * extent);
-  const canvas = document.createElement("canvas");
+  const size = Math.round((compact ? 64 : sun ? 96 : 88) * extent);
   canvas.width = canvas.height = size;
   const ctx = canvas.getContext("2d");
   const frame = ctx.createImageData(size,size);
@@ -56,9 +55,6 @@ function surface(host, index, atlas) {
   const nx=field("nx",Float32Array), ny=field("ny",Float32Array), nz=field("nz",Float32Array);
   const alpha=field("alpha",Uint8Array), rim=field("rim",Float32Array);
   const wind=field("wind",Float32Array), tint=atmospheres[index], data=frame.data;
-  host.append(canvas);
-  host.classList.add("mapped-surface");
-  if (ringed) host.classList.add("ringed");
   return (seconds,angle) => {
     const shift = (.53 - seconds / days[index]) * mapWidth;
     const drift = index===2 || index===3 ? 6*Math.sin(seconds*.21) : 0;
@@ -137,14 +133,14 @@ function cloudFeature(atlas, index, longitude, latitude, span, depth, pigment, s
   }
 }
 
-export async function loadSurfaces(hosts) {
-  const image = new Image();
-  image.src = new URL("surfaces.webp?v=2", import.meta.url).href;
-  await image.decode();
-  const canvas = document.createElement("canvas");
-  canvas.width = image.naturalWidth; canvas.height = image.naturalHeight;
+export async function loadSurfaces(canvases, compact) {
+  const response = await fetch(new URL("surfaces.webp?v=2", import.meta.url));
+  if (!response.ok) throw new Error("Planet textures unavailable");
+  const image = await createImageBitmap(await response.blob());
+  const canvas = new OffscreenCanvas(image.width,image.height);
   const ctx = canvas.getContext("2d");
   ctx.drawImage(image,0,0);
+  image.close();
   const atlas = ctx.getImageData(0,0,canvas.width,canvas.height).data;
   cloudFeature(atlas,3,27,35,20,3,[253,233,191],.55);
   cloudFeature(atlas,5,40,-26,21,3.8,[225,249,246],.82);
@@ -152,5 +148,5 @@ export async function loadSurfaces(hosts) {
   cloudFeature(atlas,7,24,-22,17,7,[21,44,103],.85);
   cloudFeature(atlas,7,35,-30,16,2.6,[215,230,248],.85);
   cloudFeature(atlas,7,198,27,22,3,[177,203,247],.67);
-  return hosts.map((host,i)=>surface(host,i,atlas));
+  return canvases.map((canvas,i)=>surface(canvas,i,atlas,compact));
 }

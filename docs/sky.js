@@ -1,11 +1,12 @@
 const sky = document.querySelector("#stars");
 const ctx = sky.getContext("2d");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+const small = matchMedia("(max-width: 820px)");
 let width=1,height=1,stars=[],frame=0,last=0,time=0;
 
 function resize() {
   width=sky.clientWidth; height=sky.clientHeight;
-  const dpr=Math.min(1.6,devicePixelRatio);
+  const dpr=Math.min(small.matches ? 1 : 1.25,devicePixelRatio);
   sky.width=Math.round(width*dpr); sky.height=Math.round(height*dpr);
   ctx.setTransform(dpr,0,0,dpr,0,0);
   let seed=279164196;
@@ -53,7 +54,7 @@ function tick(now) {
   frame=0;
   if(document.hidden) return;
   if(reduced.matches) {draw(); return;}
-  if(!last || now-last>=1000/30-1) {
+  if(!last || now-last>=1000/18-1) {
     time+=last ? Math.min((now-last)/1000,.12) : 0;
     last=now; draw();
   }
@@ -61,10 +62,11 @@ function tick(now) {
 }
 function resume() {
   cancelAnimationFrame(frame);last=0;
-  if(!document.hidden && !reduced.matches) frame=requestAnimationFrame(tick);
+  if(!document.hidden && !reduced.matches && !small.matches) frame=requestAnimationFrame(tick);
   else draw();
 }
 window.addEventListener("resize",resize);
 document.addEventListener("visibilitychange",resume);
 reduced.addEventListener("change",resume);
+small.addEventListener("change",resume);
 resize(); resume();

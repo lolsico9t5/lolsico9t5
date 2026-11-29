@@ -48,6 +48,7 @@ export function createBreath(canvas) {
     ctx.restore();
   }
   function draw(dt, mouth, size, strength) {
+    if (strength < .002 && !clouds.length && !sparks.length) return;
     time+=dt; ctx.clearRect(0,0,width,height);
     carry+=dt*115*strength;
     while(carry>=1 && clouds.length<205) {launch(mouth,size);carry--;}

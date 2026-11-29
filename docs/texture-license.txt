@@ -1,6 +1,6 @@
 Planet artwork attribution
 
-The surface maps and Saturn ring texture in surfaces.webp are adapted from
+The surface maps, Saturn ring texture, and pre-rendered planet portraits are adapted from
 Solar System Scope (INOVE): https://www.solarsystemscope.com/textures/
 Licensed under Creative Commons Attribution 4.0 International:
 https://creativecommons.org/licenses/by/4.0/

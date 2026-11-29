@@ -9,12 +9,9 @@
   <link rel="icon" href="dragon-start.webp" type="image/webp">
   <link rel="stylesheet" href="scene.css?v=7">
   <link rel="stylesheet" href="certificates.css">
-  <link rel="stylesheet" href="celestial.css?v=6">
+  <link rel="stylesheet" href="celestial.css?v=7">
   <script>
-    if (location.hash.length < 2 && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      document.documentElement.classList.add("awaiting-portrait");
-      setTimeout(() => document.documentElement.classList.remove("awaiting-portrait"), 2200);
-    }
+    if (!location.hash) document.documentElement.classList.add("intro");
   </script>
   <link rel="license" type="text/plain" href="texture-license.txt" title="Planet texture attribution">
 </head>
@@ -30,8 +27,6 @@
         <img class="portrait" src="portrait-full.webp" srcset="portrait-512.webp 512w, portrait-768.webp 768w, portrait-full.webp 958w" sizes="(max-width: 650px) clamp(166px,min(61vw,32svh),275px), min(35vw,49svh,416px)" width="958" height="1112" fetchpriority="high" alt="Portrait of Benjamin Franklin A">
       </div>
     </div>
-    <canvas class="gathering" aria-hidden="true"></canvas>
-    <img class="resting-dragon" src="dragon-start.webp" alt="" width="180">
     <a class="scroll-cue" href="#solar-system">Scroll to explore</a>
   </header>
 
@@ -41,22 +36,27 @@
     </div>
     <div class="orbit-viewport">
       <div class="orbit-map">
-        <div class="sun" aria-hidden="true"></div>
-        <a class="world" href="#about" style="--sprite:0.0000%"><span class="globe" aria-hidden="true"></span><span class="world-name">About</span></a>
-        <a class="world" href="#projects" style="--sprite:11.1111%"><span class="globe" aria-hidden="true"></span><span class="world-name">Projects</span></a>
-        <a class="world" href="#experience" style="--sprite:22.2222%"><span class="globe" aria-hidden="true"></span><span class="world-name">Experience</span></a>
-        <a class="world" href="#certificates" style="--sprite:33.3333%"><span class="globe" aria-hidden="true"></span><span class="world-name">Certificates</span></a>
-        <a class="world" href="#recognition" style="--sprite:44.4444%"><span class="globe" aria-hidden="true"></span><span class="world-name">Recognition</span></a>
-        <a class="world" href="#skills" style="--sprite:55.5556%"><span class="globe" aria-hidden="true"></span><span class="world-name">Skills</span></a>
-        <a class="world" href="#learning" style="--sprite:66.6667%"><span class="globe" aria-hidden="true"></span><span class="world-name">Learning</span></a>
-        <a class="world" href="#activity" style="--sprite:77.7778%"><span class="globe" aria-hidden="true"></span><span class="world-name">GitHub activity</span></a>
-        <a class="world" href="#contact" style="--sprite:88.8889%"><span class="globe" aria-hidden="true"></span><span class="world-name">Contact</span></a>
+        <div class="sun" style="--tile-x:100%;--tile-y:100%" aria-hidden="true"></div>
+        <i class="track" style="--radius:0.84" aria-hidden="true"></i>
+        <a class="world" href="#about" style="--angle:-90deg;--radius:0.84;--diameter:72px;--tile-x:0%;--tile-y:0%"><span class="globe" aria-hidden="true"></span><span class="world-name">About</span></a>
+        <i class="track" style="--radius:0.87" aria-hidden="true"></i>
+        <a class="world" href="#projects" style="--angle:-50deg;--phone-angle:-49deg;--radius:0.87;--diameter:54px;--tile-x:25%;--tile-y:0%"><span class="globe" aria-hidden="true"></span><span class="world-name">Projects</span></a>
+        <i class="track" style="--radius:0.93" aria-hidden="true"></i>
+        <a class="world" href="#experience" style="--angle:-10deg;--phone-angle:-11deg;--radius:0.93;--diameter:91px;--tile-x:50%;--tile-y:0%"><span class="globe" aria-hidden="true"></span><span class="world-name">Experience</span></a>
+        <i class="track" style="--radius:0.96" aria-hidden="true"></i>
+        <a class="world" href="#certificates" style="--angle:30deg;--phone-angle:18deg;--radius:0.96;--diameter:66px;--tile-x:75%;--tile-y:0%"><span class="globe" aria-hidden="true"></span><span class="world-name">Certificates</span></a>
+        <i class="track" style="--radius:0.74" aria-hidden="true"></i>
+        <a class="world" href="#recognition" style="--angle:70deg;--phone-angle:74deg;--radius:0.74;--diameter:35px;--tile-x:100%;--tile-y:0%"><span class="globe" aria-hidden="true"></span><span class="world-name">Recognition</span></a>
+        <i class="track" style="--radius:0.98" aria-hidden="true"></i>
+        <a class="world" href="#skills" style="--angle:110deg;--phone-angle:120deg;--radius:0.98;--diameter:58px;--tile-x:0%;--tile-y:100%"><span class="globe" aria-hidden="true"></span><span class="world-name">Skills</span></a>
+        <i class="track" style="--radius:0.79" aria-hidden="true"></i>
+        <a class="world" href="#learning" style="--angle:150deg;--radius:0.79;--diameter:61px;--tile-x:25%;--tile-y:100%"><span class="globe" aria-hidden="true"></span><span class="world-name">Learning</span></a>
+        <i class="track" style="--radius:1" aria-hidden="true"></i>
+        <a class="world" href="#activity" style="--angle:190deg;--radius:1;--diameter:59px;--tile-x:50%;--tile-y:100%"><span class="globe" aria-hidden="true"></span><span class="world-name">GitHub activity</span></a>
+        <i class="track" style="--radius:0.9" aria-hidden="true"></i>
+        <a class="world" href="#contact" style="--angle:230deg;--radius:0.9;--diameter:32px;--tile-x:75%;--tile-y:100%"><span class="globe" aria-hidden="true"></span><span class="world-name">Contact</span></a>
       </div>
     </div>
-    <label class="orbit-pan" hidden>
-      <span>Swipe to explore</span>
-      <input type="range" min="0" max="100" value="50" aria-label="Pan across the solar system">
-    </label>
   </nav>
 
   <main class="profile" aria-label="Benjamin Franklin A’s profile">
@@ -178,31 +178,32 @@ My Game Night Edition prompt became a playable game in <strong>Gemini Canvas</st
   </main>
 
   <div id="flight" hidden>
+    <span id="perch" aria-hidden="true"></span>
     <canvas id="effects" aria-hidden="true"></canvas>
     <button type="button" id="creature" aria-label="Steer the dragon" aria-describedby="guide">
       <span class="dragon-body" aria-hidden="true">
-        <img id="texture" src="dragon-start.webp" fetchpriority="high" alt="" draggable="false">
+        <img id="texture" src="dragon-start.webp" decoding="async" alt="" draggable="false">
         <span class="flight-preview"></span>
         <canvas id="rig"></canvas>
       </span>
     </button>
     <aside class="controls" aria-label="Dragon flight controls">
-      <p id="guide">Drag to fly. Flick to glide. <span class="desktop-help">Arrow keys steer. Space breathes fire.</span><span class="touch-help">Tap the dragon to breathe fire.</span></p>
+      <div id="guide" hidden><span class="launch-help">Your dragon is on its perch. <button type="button" id="guide-launch">Fly dragon</button></span><span class="steer-help">Drag to fly. Flick to glide. <span class="desktop-help">Arrow keys steer. Space breathes fire.</span><span class="touch-help">Tap the dragon to breathe fire.</span></span></div>
       <div class="buttons">
         <button id="fire" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M13.3 2.5c.7 4-2.9 5.6-2.5 8.1.5-.1 2-.7 2.7-2.1.1 2.8 4.5 3.7 4.5 8A6.1 6.1 0 0 1 5.9 16c0-3.6 2.6-5.8 3.1-8.2.4 1.3.4 2.1.2 3.2 1.2-2.6 4.2-4.7 4.1-8.5Z"/></svg><span>Breathe fire</span></button>
         <button id="land" type="button">Land dragon</button>
-        <button id="help" type="button" aria-label="Flight controls" aria-controls="guide" aria-expanded="true">?</button>
+        <button id="help" type="button" aria-label="Flight controls" aria-controls="guide" aria-expanded="false">?</button>
       </div>
     </aside>
   </div>
   <footer class="back"><a href="https://github.com/lolsico9t5">Back to GitHub ↗</a></footer>
   <script type="module">
     import "./certificates.js";
-    import "./sky.js";
+    import "./sky.js?v=2";
     import "./activity.js?v=2";
-    import { startFlight } from "./scene.js?v=11";
+    import { startFlight } from "./scene.js?v=12";
     startFlight(document, document.querySelector(".arrival"));
   </script>
-  <script type="module" src="celestial.js?v=6"></script>
+  <script type="module" src="celestial.js?v=7"></script>
 </body>
 </html>

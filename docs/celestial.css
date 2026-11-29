@@ -60,19 +60,19 @@
   padding: .28em .15em; margin: -.28em -.15em;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .awaiting-portrait .portrait, .awaiting-portrait .identity h1 > * {opacity: 0}
-  .identity p {animation: arrive-name 1s ease-out 1.25s both}
-  .portrait-frame::before, .portrait-frame::after {animation: trace-frame 1.2s ease-out 1.5s both}
+  .intro .name-ink {animation: settle-name 3.6s cubic-bezier(.18,.62,.25,1) both}
+  .intro .identity em .name-ink {animation-delay: .22s}
+  .intro .identity p {animation: settle-name 2.6s ease-out .55s both}
+  .intro .portrait-frame {animation: settle-portrait 3.9s cubic-bezier(.2,.57,.22,1) both}
 }
-@keyframes arrive-name {
-  from {opacity: 0; transform: translate(-.2em,.22em); filter: blur(8px)}
-  55% {opacity: .84}
-  to {opacity: 1; transform: translate(0); filter: blur(0)}
+@keyframes settle-name {
+  from {opacity: 0; transform: translate3d(0,.23em,0)}
+  to {opacity: 1; transform: translate3d(0,0,0)}
 }
-@keyframes trace-frame {from {opacity: 0; scale: 1.05} to {opacity: 1; scale: 1}}
-.gathering {position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none}
-.resting-dragon {position: absolute; right: 6%; top: 8%; width: clamp(90px,19vw,270px); pointer-events: none}
-body:has(#flight:not([hidden]) #creature:not([hidden])) .resting-dragon {display: none}
+@keyframes settle-portrait {
+  from {opacity: 0; transform: translate3d(0,14px,0) scale(.965)}
+  to {opacity: 1; transform: translate3d(0,0,0) scale(1)}
+}
 .scroll-cue {
   position: absolute; left: 6%; bottom: max(2rem,7svh); z-index: 11;
   display: inline-flex; align-items: center; gap: 12px; min-height: 44px;
@@ -87,57 +87,49 @@ body:has(#flight:not([hidden]) #creature:not([hidden])) .resting-dragon {display
 .map-heading {display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding-inline: 2%}
 .map-heading h2 {font-size: clamp(2.35rem,5.2vw,4.8rem); line-height: 1.15}
 .map-heading em {font-weight: 400; color: #d4cbfc}
-.orbit-pan {display: none}
 .orbit-map {
-  position: relative; display: grid; grid-template-columns: repeat(3,1fr);
-  gap: 1.1rem; margin: 1.8rem auto 0; max-width: 1150px;
+  --pad-x: 66px; --pad-y: 69px;
+  position: relative; margin: 1rem auto 0; max-width: 1150px; height: clamp(530px,47vw,590px);
 }
-.orbit-map.ready {display: block; height: clamp(500px,45vw,620px)}
-.sun, .globe {
-  background-image: url("worlds.webp"); background-size: 1000% 100%; background-repeat: no-repeat;
-  border-radius: 50%; aspect-ratio: 1;
-}
-.sun {
-  display: none; position: absolute; width: clamp(45px,6vw,78px); left: 50%; top: 50%;
-  transform: translate(-50%, -50%); background-position: 100% 50%;
-  box-shadow: 0 0 10px #ffe0a7,0 0 32px #f9ad5ca8,0 0 78px 14px #e58b4738;
-}
-.ready .sun {display: block}
 .track {
-  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
-  border: 1px solid #c7c2e129; border-radius: 50%; pointer-events: none;
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%);
+  width: calc((100% - 2 * var(--pad-x)) * var(--radius));
+  height: calc((100% - 2 * var(--pad-y)) * var(--radius));
+  border: 1px solid #c7c2e126; border-radius: 50%; pointer-events: none;
+}
+.sun, .globe {position: relative; aspect-ratio: 1; border-radius: 50%}
+.sun {
+  position: absolute; width: clamp(42px,6vw,74px); left: 50%; top: 50%;
+  transform: translate(-50%,-50%); box-shadow: 0 0 20px #ffa94477,0 0 65px #e88d414d;
 }
 .world {
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
-  color: #f5edf7; text-decoration: none; padding: 4px; min-width: 44px; min-height: 44px;
-  border-radius: 9px; z-index: 11;
+  --body-size: var(--diameter); --start: var(--angle);
+  position: absolute;
+  left: calc(50% + (50% - var(--pad-x)) * var(--radius) * cos(var(--start)));
+  top: calc(50% + (50% - var(--pad-y)) * var(--radius) * sin(var(--start)));
+  translate: -50% -50%; width: max(44px,var(--body-size)); height: max(44px,var(--body-size));
+  display: grid; place-items: center; color: #f5edf7; text-decoration: none;
+  z-index: 11; border-radius: 50%;
 }
-.ready .world {position: absolute; left: 0; top: 0; transform: translate(var(--x), var(--y)) translateX(-50%)}
-.globe {
-  position: relative; width: var(--diameter,43px); display: block;
-  background-position: var(--sprite) 50%; filter: drop-shadow(0 0 6px #acc9ff25);
+.globe {display: block; width: var(--body-size); pointer-events: none}
+.globe::before, .sun::before, .globe canvas, .sun canvas {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%);
+  width: var(--extent,100%); height: var(--extent,100%); pointer-events: none;
 }
-.world[href="#certificates"] .globe::after {
-  content: ""; position: absolute; inset: 30% -30%; border: 3px double #ead1a7ba;
-  border-top-color: transparent; border-left-color: transparent; border-radius: 50%; transform: rotate(-23deg);
+.globe::before, .sun::before {
+  content: ""; background: url(planet-portraits.webp) var(--tile-x) var(--tile-y) / 500% 200% no-repeat;
 }
-.world[href="#certificates"] .globe {margin-block: .36rem}
-.mapped-surface {background-image: none; filter: none}
-.world .mapped-surface::after {display: none}
-.mapped-surface canvas {position: absolute; left: 50%; top: 50%; width: 100%; height: 100%; transform: translate(-50%,-50%); pointer-events: none}
-.mapped-surface.ringed canvas {width: 225%; height: 225%}
+.world[href="#certificates"] .globe {--extent: 225%}
+.surfaces-live :is(.globe,.sun)::before {visibility: hidden}
 .world-name {
-  margin-top: .18rem; color: inherit; font: 400 clamp(.94rem,1.6vw,1.27rem)/1.25 var(--serif);
+  position: absolute; top: calc(50% + var(--body-size) / 2 + 4px);
+  left: 50%; transform: translateX(-50%); font: 400 clamp(.94rem,1.6vw,1.27rem)/1.2 var(--serif);
   white-space: nowrap; text-shadow: 0 1px 6px #070b17,0 0 10px #070b17;
 }
 .world:hover, .world:focus-visible {color: #ffdd99; text-decoration: underline; text-underline-offset: .24em}
 .world:hover .globe, .world:focus-visible .globe {filter: drop-shadow(0 0 8px #ffe2b588)}
 @media (prefers-reduced-motion: no-preference) {
   html {scroll-behavior: smooth}
-  .charted .track, .charted .sun {animation: chart-in 1.4s ease-out both}
-  .charted .world > span {animation: orbit-arrival 1s cubic-bezier(.22,.7,.28,1) both}
-  .charted .world:nth-of-type(3n+2) > span {animation-delay: .09s}
-  .charted .world:nth-of-type(3n) > span {animation-delay: .18s}
   .world, .globe {transition: color .22s, filter .28s}
   .profile h2:target {animation: section-arrival 1.7s ease-out}
   .cert-viewer {
@@ -162,15 +154,10 @@ body:has(#flight:not([hidden]) #creature:not([hidden])) .resting-dragon {display
   }
 }
 @keyframes section-arrival {from {text-shadow: 0 0 14px #ddd0ffb0} to {text-shadow: 0 0 14px transparent}}
-@keyframes chart-in {from {opacity: 0} to {opacity: 1}}
-@keyframes orbit-arrival {
-  from {opacity: 0; scale: .93}
-  to {opacity: 1; scale: 1}
-}
 #flight {position: absolute; inset: 0; height: 100vh; height: 100dvh; z-index: auto}
 #effects {position: fixed; z-index: 9}
 #creature {position: fixed; z-index: 10}
-#creature :is(#texture,.flight-preview), .resting-dragon {
+#creature :is(#texture,.flight-preview) {
   filter: hue-rotate(-13deg) saturate(1.16) contrast(1.08) drop-shadow(0 0 2px #9bb4f44d);
 }
 .controls {position: fixed; z-index: 14}
@@ -184,38 +171,31 @@ body:has(#flight:not([hidden]) #creature:not([hidden])) .resting-dragon {display
   .scroll-cue {bottom: 4.3rem}
   .solar-nav {padding-inline: 0}
   .map-heading {padding-inline: 6%}
-  .orbit-viewport {
-    width: 100%; overflow-x: auto; overscroll-behavior-x: contain;
-    scrollbar-width: none;
-  }
-  .orbit-viewport::-webkit-scrollbar {display: none}
-  .orbit-viewport:has(.ready) {
-    mask-image: linear-gradient(90deg,transparent,#000 12px,#000 calc(100% - 12px),transparent);
-  }
-  .orbit-map.ready {
-    width: clamp(690px,145vw,830px); height: clamp(406px,85vw,450px);
-    margin: .6rem 0 0;
-  }
-  .orbit-pan:not([hidden]) {
-    display: flex; align-items: center; justify-content: space-between; gap: 1.2rem;
-    margin: .65rem 6% 0; padding-top: .4rem; border-top: 1px solid #c7c2e12c;
-    font: 500 .82rem/1.4 system-ui,sans-serif; color: #d9d4e4;
-  }
-  .orbit-pan input {
-    appearance: none; -webkit-appearance: none; background: transparent;
-    width: 38%; height: 44px; margin: 0; cursor: pointer; accent-color: var(--foil);
-  }
-  .orbit-pan input::-webkit-slider-runnable-track {height: 3px; border-radius: 3px; background: #615e73}
-  .orbit-pan input::-webkit-slider-thumb {
-    appearance: none; -webkit-appearance: none; width: 26px; height: 7px; margin-top: -2px;
-    border-radius: 1rem; background: var(--foil);
-  }
-  .orbit-pan input::-moz-range-track {height: 3px; background: #615e73}
-  .orbit-pan input::-moz-range-thumb {width: 26px; height: 7px; border: 0; border-radius: 1rem; background: var(--foil)}
-  .world-name {font-size: 1rem}
-  .globe {width: calc(var(--diameter) * .78)}
+  .orbit-map {--pad-x: 55px; --pad-y: 65px; height: clamp(500px,145vw,610px)}
+  .world {--start: var(--phone-angle,var(--angle)); --body-size: calc(var(--diameter) * .72)}
+  .world-name {font-size: .94rem}
 }
 @media (min-width: 651px) and (max-height: 540px) {
   .arrival-layout {padding-block: 4rem}
   .portrait-frame {width: min(29vw,53svh)}
 }
+#perch {
+  position: fixed; right: max(24px,env(safe-area-inset-right)); bottom: max(57px,calc(env(safe-area-inset-bottom) + 43px));
+  width: 86px; height: 17px; pointer-events: none; z-index: 9;
+  background: radial-gradient(ellipse at 38% 19%,#8d86a6 2%,transparent 9%),
+    linear-gradient(172deg,#c5c2df 0%,#77748f 26%,#464259 36%,#252839 75%);
+  clip-path: polygon(0 33%,18% 8%,47% 0,83% 12%,100% 29%,82% 58%,65% 70%,51% 100%,26% 78%,12% 60%);
+}
+#flight[data-state="perched"] .controls .launch-help {display: inline}
+.controls .launch-help {display: none}
+.controls:has(#guide:not([hidden])) #guide {position: absolute; right: 0; bottom: 90px; width: max-content}
+#flight[data-state="perched"] #creature {cursor: pointer}
+#flight[data-state="perched"] #help {border-color: #dfc394; color: #ffe4b3}
+@media (min-width: 651px) and (max-width: 1100px) {
+  .world {--body-size: calc(var(--diameter) * .8)}
+}
+#guide {pointer-events: auto}
+#guide-launch {color: #ffe2af; text-decoration: underline; text-underline-offset: 3px}
+#flight[data-state="perched"] .steer-help {display: none}
+#flight[data-state="perched"] #creature {z-index: 12}
+#flight[data-state="perched"] #help {width: auto; padding-inline: 12px}
