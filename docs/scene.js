@@ -485,9 +485,10 @@ export function startFlight(root, heroElement, assetURL = name => name) {
         }
         await new Promise(resolve=>requestAnimationFrame(resolve));
         if(lifecycle.signal.aborted || !active) return;
-        const {createDragonModel}=await import("./dragon-model.js?v=12");
+        const {createDragonModel}=await import("./dragon-model.js?v=13");
         if(lifecycle.signal.aborted) return;
-        const model=await createDragonModel(rigCanvas,assetURL("flight-dragon-lite.glb"),phone.matches,lifecycle.signal);
+        const model=await createDragonModel(rigCanvas, assetURL("flight-dragon-lite.glb"),
+          phone.matches, lifecycle.signal, assetURL("flight-dragon.e96fb417.gzip.bin"));
         if(lifecycle.signal.aborted) {model.dispose();return;}
         rig=model;
         previous=0;renderDelta=0;lastRender=0;

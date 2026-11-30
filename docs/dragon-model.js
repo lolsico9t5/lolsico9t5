@@ -1,8 +1,21 @@
 // Self-hosted sculpt, skeletal flight clips and perspective camera for the space dragon.
-import {
-  AnimationMixer, DirectionalLight, GLTFLoader, Group, HemisphereLight,
-  MathUtils, PerspectiveCamera, PointLight, Scene, Vector3, WebGLRenderer
-} from "./vendor/three-flight.module.js?v=7";
+async function readModel(url, compressedUrl, signal) {
+  if (compressedUrl && typeof DecompressionStream === "function") {
+    try {
+      const response = await fetch(compressedUrl, {signal});
+      if (response.ok && response.body) {
+        const bytes = response.body.pipeThrough(new DecompressionStream("gzip"));
+        return await new Response(bytes).arrayBuffer();
+      }
+    } catch (error) {
+      if (signal?.aborted) throw error;
+      // The original GLB is also available if the compressed copy cannot be read.
+    }
+  }
+  const response = await fetch(url, {signal});
+  if (!response.ok) throw new Error("Dragon model could not load");
+  return response.arrayBuffer();
+}
 
 function disposeAsset(model) {
   const skeletons=new Set(),textures=new Set();
@@ -19,11 +32,15 @@ function disposeAsset(model) {
   textures.forEach(texture=>{texture.image?.close?.();texture.dispose();});
 }
 
-export async function createDragonModel(canvas, url, mobile=false, signal) {
-  // Rapid refreshes cancel the download before allocating another graphics context.
-  const response=await fetch(url,{signal});
-  if(!response.ok) throw new Error("Dragon model could not load");
-  const asset=await new GLTFLoader().parseAsync(await response.arrayBuffer(),new URL(".",new URL(url,location.href)).href);
+export async function createDragonModel(canvas, url, mobile=false, signal, compressedUrl) {
+  const [three, bytes] = await Promise.all([
+    import("./vendor/three-flight.module.js?v=7"),
+    readModel(url, compressedUrl, signal)
+  ]);
+  if (signal?.aborted) throw signal.reason;
+  const {AnimationMixer, DirectionalLight, GLTFLoader, Group, HemisphereLight,
+    MathUtils, PerspectiveCamera, PointLight, Scene, Vector3, WebGLRenderer} = three;
+  const asset=await new GLTFLoader().parseAsync(bytes,new URL(".",new URL(url,location.href)).href);
   if(signal?.aborted) {disposeAsset(asset.scene);signal.throwIfAborted();}
   const renderer = new WebGLRenderer({canvas, alpha:true, antialias:!mobile, powerPreference:"low-power"});
   renderer.setClearColor(0x000000, 0);

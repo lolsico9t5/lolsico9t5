@@ -134,15 +134,17 @@ function gatherPortrait() {
         line.style.maskImage="linear-gradient(102deg, black "+(edge-10)+"%, transparent "+(edge+14)+"%)";
       });
       ctx.clearRect(0,0,width,height);
+      const letterFade=ease(limit((4390-t)/1050));
       for(const s of stars) {
         const u=limit((t-s.delay)/s.duration);
         if(!u) continue;
+        const fade=s.group ? letterFade : ease(limit((s.order-focus*1.3+.32)/.35));
+        const alpha=fade*ease(Math.min(1,u*5))*(.38+.62*u);
+        if(alpha<=.01) continue;
+        ctx.globalAlpha=alpha;
         const rest=(1-u)**3;
         const a=s.angle + (1-rest)*(.55+s.seed*.9);
         const x=s.x+Math.cos(a)*s.length*rest, y=s.y+Math.sin(a)*s.length*rest*.64;
-        const fade=s.group ? ease(limit((4390-t)/1050)) : ease(limit((s.order-focus*1.3+.32)/.35));
-        ctx.globalAlpha=fade*ease(Math.min(1,u*5))*(.38+.62*u);
-        if(ctx.globalAlpha<=.01) continue;
         const color=s.palette[Math.round(4*u*u)];
         ctx.fillStyle=color;
         const r=(s.glint ? 1.85 : .65+s.seed*.65)*(1-.16*u);
