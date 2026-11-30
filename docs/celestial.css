@@ -60,19 +60,19 @@
   padding: .28em .15em; margin: -.28em -.15em;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .intro .name-ink {animation: settle-name 3.6s cubic-bezier(.18,.62,.25,1) both}
-  .intro .identity em .name-ink {animation-delay: .22s}
-  .intro .identity p {animation: settle-name 2.6s ease-out .55s both}
-  .intro .portrait-frame {animation: settle-portrait 3.9s cubic-bezier(.2,.57,.22,1) both}
+  .awaiting-portrait .portrait, .awaiting-portrait .identity h1 > * {opacity: 0}
+  .identity p {animation: arrive-name 1s ease-out 1.25s both}
+  .portrait-frame::before, .portrait-frame::after {animation: trace-frame 1.2s ease-out 1.5s both}
 }
-@keyframes settle-name {
-  from {opacity: 0; transform: translate3d(0,.23em,0)}
-  to {opacity: 1; transform: translate3d(0,0,0)}
+@keyframes arrive-name {
+  from {opacity: 0; transform: translate(-.2em,.22em); filter: blur(8px)}
+  55% {opacity: .84}
+  to {opacity: 1; transform: translate(0); filter: blur(0)}
 }
-@keyframes settle-portrait {
-  from {opacity: 0; transform: translate3d(0,14px,0) scale(.965)}
-  to {opacity: 1; transform: translate3d(0,0,0) scale(1)}
-}
+@keyframes trace-frame {from {opacity: 0; scale: 1.05} to {opacity: 1; scale: 1}}
+.gathering {position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none}
+.resting-dragon {position: absolute; right: 6%; top: 8%; width: clamp(90px,19vw,270px); pointer-events: none}
+body:has(#flight:not([hidden]) #creature:not([hidden])) .resting-dragon {display: none}
 .scroll-cue {
   position: absolute; left: 6%; bottom: max(2rem,7svh); z-index: 11;
   display: inline-flex; align-items: center; gap: 12px; min-height: 44px;
@@ -180,11 +180,20 @@
   .portrait-frame {width: min(29vw,53svh)}
 }
 #perch {
-  position: fixed; right: max(24px,env(safe-area-inset-right)); bottom: max(57px,calc(env(safe-area-inset-bottom) + 43px));
-  width: 86px; height: 17px; pointer-events: none; z-index: 9;
-  background: radial-gradient(ellipse at 38% 19%,#8d86a6 2%,transparent 9%),
-    linear-gradient(172deg,#c5c2df 0%,#77748f 26%,#464259 36%,#252839 75%);
-  clip-path: polygon(0 33%,18% 8%,47% 0,83% 12%,100% 29%,82% 58%,65% 70%,51% 100%,26% 78%,12% 60%);
+  position: fixed; right: max(22px,env(safe-area-inset-right)); bottom: max(63px,calc(env(safe-area-inset-bottom) + 49px));
+  width: clamp(108px,12vw,152px); height: 31px; pointer-events: none; z-index: 9;
+  filter: drop-shadow(0 7px 12px #0008);
+}
+#perch::before {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(170deg,#a5a5be 0%,#666b89 17%,#30364c 23%,#1b2034 56%,#111529 100%);
+  clip-path: polygon(0 19%,15% 6%,42% 0,78% 4%,100% 19%,86% 39%,80% 69%,63% 61%,51% 100%,35% 66%,18% 73%,11% 42%);
+}
+#perch::after {
+  content: ""; position: absolute; inset: 2px 10px auto; height: 7px;
+  border-radius: 50%; border-top: 1px solid #d1c1f6b3;
+  background: radial-gradient(ellipse,#a6a0d852,transparent 70%);
+  box-shadow: 0 -2px 13px #9386d94a;
 }
 #flight[data-state="perched"] .controls .launch-help {display: inline}
 .controls .launch-help {display: none}

@@ -78,6 +78,22 @@ export async function createDragonModel(canvas, url) {
       eyes.emissive.setHex(0xffab43);
     }
   });
+  // Capture a compact, symmetric resting pose before the flight clips run.
+  const restingPose=[];
+  model.traverse(node=>{
+    if(node.isBone) restingPose.push({node,quaternion:node.quaternion.clone()});
+  });
+  for(const side of ["L","R"]) {
+    const sign=side==="L" ? 1 : -1;
+    for(const [name,angle] of [["WingArm",.72],["WingWrist",1.12],["WingHand",.35]]) {
+      const node=model.getObjectByName(name+side);
+      const pose=restingPose.find(entry=>entry.node===node);
+      node.rotateY(sign*angle);
+      if(name==="WingArm") node.rotateX(sign*.20);
+      pose.quaternion.copy(node.quaternion);
+      node.quaternion.identity();
+    }
+  }
   const mixer = new AnimationMixer(model);
   const clip = name => mixer.clipAction(asset.animations.find(a=>a.name===name)).play();
   const flap = clip("Flight"), glide = clip("Glide");
@@ -96,7 +112,7 @@ export async function createDragonModel(canvas, url) {
   let lastWidth=0, lastHeight=0;
 
   let depth=0, flightTime=0;
-  function render({dt, heading, pitch, roll, pace, wingLoad, heat, tailLean, size, steerLead=0, wingCycle}) {
+  function render({dt, heading, pitch, roll, pace, wingLoad, heat, tailLean, size, steerLead=0, wingCycle, rest=0}) {
     if (lastWidth!==canvas.width || lastHeight!==canvas.height) {
       lastWidth=canvas.width; lastHeight=canvas.height;
       renderer.setSize(lastWidth,lastHeight,false);
@@ -138,6 +154,9 @@ export async function createDragonModel(canvas, url) {
     airframe.position.z=depth;
     firelight.intensity=heat*(2.0+.25*Math.sin(flightTime*29));
     if (eyes) eyes.emissiveIntensity=.82+.65*heat;
+    if(rest>0) {
+      for(const pose of restingPose) pose.node.quaternion.slerp(pose.quaternion,rest);
+    }
     renderer.render(scene,camera);
     // Project the animated mouth and its direction through the same camera as the mesh.
     lips.getWorldPosition(snout).project(camera);

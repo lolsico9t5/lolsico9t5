@@ -9,9 +9,12 @@
   <link rel="icon" href="dragon-start.webp" type="image/webp">
   <link rel="stylesheet" href="scene.css?v=7">
   <link rel="stylesheet" href="certificates.css">
-  <link rel="stylesheet" href="celestial.css?v=7">
+  <link rel="stylesheet" href="celestial.css?v=8">
   <script>
-    if (!location.hash) document.documentElement.classList.add("intro");
+    if (location.hash.length < 2 && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      document.documentElement.classList.add("awaiting-portrait");
+      setTimeout(() => document.documentElement.classList.remove("awaiting-portrait"), 5200);
+    }
   </script>
   <link rel="license" type="text/plain" href="texture-license.txt" title="Planet texture attribution">
 </head>
@@ -27,6 +30,8 @@
         <img class="portrait" src="portrait-full.webp" srcset="portrait-512.webp 512w, portrait-768.webp 768w, portrait-full.webp 958w" sizes="(max-width: 650px) clamp(166px,min(61vw,32svh),275px), min(35vw,49svh,416px)" width="958" height="1112" fetchpriority="high" alt="Portrait of Benjamin Franklin A">
       </div>
     </div>
+    <canvas class="gathering" aria-hidden="true"></canvas>
+    <img class="resting-dragon" src="dragon-start.webp" alt="" width="180">
     <a class="scroll-cue" href="#solar-system">Scroll to explore</a>
   </header>
 
@@ -201,9 +206,9 @@ My Game Night Edition prompt became a playable game in <strong>Gemini Canvas</st
     import "./certificates.js";
     import "./sky.js?v=2";
     import "./activity.js?v=2";
-    import { startFlight } from "./scene.js?v=12";
+    import { startFlight } from "./scene.js?v=13";
     startFlight(document, document.querySelector(".arrival"));
   </script>
-  <script type="module" src="celestial.js?v=7"></script>
+  <script type="module" src="celestial.js?v=8"></script>
 </body>
 </html>

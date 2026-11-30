@@ -33,45 +33,46 @@ export function startFlight(root, heroElement, assetURL = name => name) {
   let burst=0, fireLatched=false, space=false, demo=!reduced.matches;
   let orbitAngle=null, orbitDirection=1;
   let lap = phone.matches && active && !location.hash ? 0 : null;
-  let landing = null, scale = 1, seat, scrollLimit = 0;
+  let landing = null, scale = 1, rest = 0, seat, scrollLimit = 0;
   if (phone.matches && location.hash) active = false;
 
   function seatPosition() {
     x = seat.x; y = seat.y; scale = seat.scale;
   }
   function beginLanding() {
+    if (landing) return;
     lap = null;
     clearInputs();
     demo = false;
     turn = null;
-    landing = {x,y,scale,heading,age:0};
+    const duration=clamp(Math.hypot(seat.x-x,seat.y-y)/180,2.4,4);
+    landing={x,y,scale,age:0,duration,
+      controlX:clamp(x+vx*duration/4,30,width-30),
+      controlY:clamp(y+vy*duration/4,30,height-70)};
     flight.dataset.state = "landing";
     showHelp(false);
     if (reduced.matches) setActive(false);
   }
-  function flyIntro(dt) {
-    lap = Math.min(1,lap + dt/7);
-    const angle = -Math.PI/3 + lap*2*Math.PI;
-    const area = flightArea();
-    const rx = (area.right-area.left)*.49, ry = (area.bottom-area.top)*.40;
-    x = width/2 + rx*Math.cos(angle);
-    y = (area.top+area.bottom)/2 + ry*Math.sin(angle);
-    vx = -rx*Math.sin(angle)*2*Math.PI/7;
-    vy = ry*Math.cos(angle)*2*Math.PI/7;
-    heading = lastCourse = Math.atan2(vy*.7,vx);
-    roll = -.13;
-    if (lap === 1) beginLanding();
-  }
   function approachSeat(dt) {
-    const path = landing;
-    path.age += dt;
-    const t = Math.min(1,path.age/1.25), u = t*t*(3-2*t);
-    x = path.x + (seat.x-path.x)*u;
-    y = path.y + (seat.y-path.y)*u - Math.sin(Math.PI*t)*Math.min(30,height*.04);
-    scale = path.scale + (seat.scale-path.scale)*u;
-    heading = path.heading + Math.atan2(Math.sin(Math.PI-path.heading),Math.cos(Math.PI-path.heading))*u;
-    roll *= Math.exp(-dt*4); pitch *= Math.exp(-dt*4); vx = vy = 0;
-    if (t === 1) setActive(false);
+    const path=landing;
+    path.age+=dt;
+    const t=Math.min(1,path.age/path.duration), a=1-t;
+    const oldX=x,oldY=y;
+    // A continuous curved approach preserves the incoming direction and reaches
+    // the ledge with zero velocity at the two repeated final control points.
+    x=a**4*path.x+4*a**3*t*path.controlX+6*a*a*t*t*Math.min(width-24,seat.x+72)
+      +(4*a*t**3+t**4)*seat.x;
+    y=a**4*path.y+4*a**3*t*path.controlY+6*a*a*t*t*(seat.y-86)
+      +(4*a*t**3+t**4)*seat.y;
+    vx=dt ? (x-oldX)/dt : 0;
+    vy=dt ? (y-oldY)/dt : 0;
+    scale=path.scale+(seat.scale-path.scale)*smooth(.15,1,t);
+    rest=smooth(.58,1,t);
+    updatePose(dt,false,flightArea());
+    const settle=smooth(.55,1,t);
+    heading+=Math.atan2(Math.sin(Math.PI-heading),Math.cos(Math.PI-heading))*settle;
+    pitch*=1-settle; roll*=1-settle;
+    if(t===1) setActive(false);
   }
 
   // Fixed screen coordinates keep the dragon within reach at every scroll position.
@@ -98,9 +99,9 @@ export function startFlight(root, heroElement, assetURL = name => name) {
     const ratio=Math.min(1.35,devicePixelRatio);
     rigCanvas.width=Math.round(size*1.22*ratio);rigCanvas.height=Math.round(size*.5*1.64*ratio);
     const rock=perch.getBoundingClientRect();
-    seat={x:rock.left+rock.width*.5,y:rock.top-rock.width*.045,scale:rock.width/size};
+    seat={x:rock.left+rock.width*.53,y:rock.top-rock.width*.12,scale:rock.width*1.18/size};
     scrollLimit=Math.max(0,document.documentElement.scrollHeight-height);
-    if (landing) landing={x,y,scale,heading,age:0};
+    if (landing) {landing=null;beginLanding();}
     turn=null; effects.resize(width,height);
     if(drag) positionInHand();
     else if (!active) seatPosition();
@@ -157,6 +158,7 @@ export function startFlight(root, heroElement, assetURL = name => name) {
     const speed=Math.min(148,width*.25)*(1+.14*orbitDirection*Math.cos(orbitAngle));
     const angularSpeed=orbitDirection*Math.min(.63,speed/Math.hypot(rx*Math.sin(orbitAngle),ry*Math.cos(orbitAngle)));
     orbitAngle+=angularSpeed*dt;
+    if(lap !== null) lap+=Math.abs(angularSpeed*dt);
     const c=Math.cos(orbitAngle),s=Math.sin(orbitAngle);
     const targetX=-rx*s*angularSpeed+clamp(cx+rx*c-x,-speed,speed);
     const sweep=Math.sin(2*orbitAngle+.6)*.17;
@@ -174,7 +176,7 @@ export function startFlight(root, heroElement, assetURL = name => name) {
     // A flick released partly over an edge starts there and banks back into the normal flight area.
     box.left=Math.min(box.left,x); box.right=Math.max(box.right,x);
     box.top=Math.min(box.top,y); box.bottom=Math.max(box.bottom,y);
-    if(!drag && !turn && !cameraMoving && !fireLatched) turn=planEdgeTurn(x,y,vx,vy,box,size);
+    if(lap === null && !drag && !turn && !cameraMoving && !fireLatched) turn=planEdgeTurn(x,y,vx,vy,box,size);
     const banking=Boolean(turn);
     if(banking || drag || keys.size || coastTime>0) orbitAngle=null;
     if(turn) {
@@ -206,6 +208,10 @@ export function startFlight(root, heroElement, assetURL = name => name) {
       }
       x+=vx*dt;y+=vy*dt;
     }
+    updatePose(dt,banking,box);
+    if(!drag) constrain(box);
+  }
+  function updatePose(dt,banking,box) {
     const speed=Math.hypot(vx,vy);
     if(Math.abs(vx)>18) face=Math.sign(vx);
     let desiredHeading=lastCourse;
@@ -227,7 +233,6 @@ export function startFlight(root, heroElement, assetURL = name => name) {
     const bankGoal=fireLatched ? 0 : -clamp(headingRate*.14+steerLead*.24,-.76,.76);
     roll+=(bankGoal-roll)*blend(5.9,dt);
     tailLean+=(clamp(pitchRate*.18+roll*.54,-.7,.7)-tailLean)*blend(3.8,dt);
-    if(!drag) constrain(box);
   }
   function smooth(a,b,v) {
     const t=clamp((v-a)/(b-a),0,1);
@@ -243,15 +248,15 @@ export function startFlight(root, heroElement, assetURL = name => name) {
       ? smooth(.055,.32,pace)*(1-smooth(.06,.52,climb))*(1-smooth(.15,.6,Math.abs(roll))) : 0;
     const targetLoad=.85+.22*climb+.12*Math.abs(bank)-.73*glide;
     wingLoad+=(targetLoad-wingLoad)*blend(2.8,dt);
-    if(rig || atlasReady) wingCycle=(wingCycle+dt*(.88+.34*wingLoad)/1.39)%1;
+    if(active && (rig || atlasReady)) wingCycle=(wingCycle+dt*(.88+.34*wingLoad)/1.39)%1;
     phase=wingCycle*Math.PI;
-    const lift=active && !drag && !reduced.matches ? Math.cos(2*phase-.72)*size*.010*wingLoad : 0;
+    const lift=active && !drag && !reduced.matches ? Math.cos(2*phase-.72)*size*.010*wingLoad*(1-rest) : 0;
     const bodyY=y+lift, angle=pitch*yaw+roll*Math.sin(heading);
     moveBody();
     if(rig && !contextLost) {
       body.style.transform='translateY('+lift+'px)';
-      const nozzle=rig.render({dt,heading,pitch,roll,pace,heat,wingLoad,tailLean,size,steerLead,wingCycle});
-      effects.draw(dt,{x:x+nozzle.x,y:bodyY+nozzle.y,dx:nozzle.dx,dy:nozzle.dy},size,active?heat:0);
+      const nozzle=rig.render({dt,heading,pitch,roll,pace,heat,wingLoad,tailLean,size,steerLead,wingCycle,rest});
+      effects.draw(dt,{x:x+nozzle.x*scale,y:y+(lift+nozzle.y)*scale,dx:nozzle.dx,dy:nozzle.dy},size,active?heat:0);
       return;
     }
     body.style.transform='translateY('+lift+'px) rotate('+angle+'rad)';
@@ -280,10 +285,11 @@ export function startFlight(root, heroElement, assetURL = name => name) {
     const firing=burst>0 || (fireLatched && Math.abs(roll)<.16) || space;
     heat+=((firing?1:0)-heat)*blend(firing?15:8,dt);
     if (landing) approachSeat(dt);
-    else if (lap !== null) flyIntro(dt);
     else {
-      scale += (1-scale)*blend(6,dt);
+      scale += (1-scale)*blend(2.6,dt);
+      rest += (0-rest)*blend(4,dt);
       steer(dt);
+      if(lap !== null && lap>=2*Math.PI) beginLanding();
     }
     paint(dt);request();
   }
@@ -319,8 +325,8 @@ export function startFlight(root, heroElement, assetURL = name => name) {
       cancelAnimationFrame(frame);frame=0;
       if(document.activeElement===dragon || document.activeElement===guideLaunch) land.focus({preventScroll:true});
       seatPosition(); heading=lastCourse=Math.PI; pitch=roll=0;
-      wingCycle=.70;paint(0);
-    } else {loadAtlas();request();}
+      rest=1;paint(0);
+    } else {mountRig();request();}
   }
   dragon.addEventListener("pointerdown",e=>{
     if(!e.isPrimary || e.button!==0 || drag) return;
@@ -378,7 +384,7 @@ export function startFlight(root, heroElement, assetURL = name => name) {
     vx=flick?.x ?? 0; vy=flick?.y ?? 0;
     if(flick && Math.hypot(vx,vy)>360) burst=.43;
     if(!moved && e.type==="pointerup") burst=.70;
-    if (!phone.matches && moved) mountRig();
+
     request();
   }
   // The physical pointer stays captured even when the visible wings turn away from it.
@@ -400,7 +406,7 @@ export function startFlight(root, heroElement, assetURL = name => name) {
   fire.addEventListener("click",()=>{engage();setFire(!fireLatched);},events);
   function launch() {
     engage();
-    if (!phone.matches) mountRig();
+    mountRig();
     dragon.focus({preventScroll:true});
   }
   land.addEventListener("click",()=>{if(active) beginLanding();else launch();});
@@ -432,7 +438,7 @@ export function startFlight(root, heroElement, assetURL = name => name) {
   function loadAtlas() {
     if(atlasImage || lifecycle.signal.aborted) return;
     atlasImage=new Image();
-    atlasImage.src=assetURL(phone.matches ? "flight-mobile.webp" : "dragon-flight-atlas.webp");
+    atlasImage.src=assetURL("dragon-flight-atlas.webp");
     atlasImage.decode().then(()=>{
       if(lifecycle.signal.aborted) return;
       preview.style.backgroundImage='url("'+atlasImage.src+'")';
@@ -454,7 +460,7 @@ export function startFlight(root, heroElement, assetURL = name => name) {
         }
         await new Promise(resolve=>requestAnimationFrame(resolve));
         if(lifecycle.signal.aborted || !active) return;
-        const {createDragonModel}=await import("./dragon-model.js?v=8");
+        const {createDragonModel}=await import("./dragon-model.js?v=9");
         if(lifecycle.signal.aborted) return;
         const model=await createDragonModel(rigCanvas,assetURL("flight-dragon.glb"));
         if(lifecycle.signal.aborted) {model.dispose();return;}
@@ -471,8 +477,8 @@ export function startFlight(root, heroElement, assetURL = name => name) {
   },events);
   flight.hidden=false;
   resize();
-  if (lap !== null) flyIntro(0);
   setActive(active);
+  if(!active) loadAtlas();
   phone.addEventListener("change",()=>{
     if (phone.matches && active) beginLanding();
     resize();
