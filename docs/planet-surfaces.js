@@ -137,7 +137,8 @@ export async function loadSurfaces(canvases, compact) {
   const response = await fetch(new URL("surfaces.webp?v=2", import.meta.url));
   if (!response.ok) throw new Error("Planet textures unavailable");
   const image = await createImageBitmap(await response.blob());
-  const canvas = new OffscreenCanvas(image.width,image.height);
+  const canvas = typeof OffscreenCanvas === "function" ? new OffscreenCanvas(image.width,image.height) : document.createElement("canvas");
+  canvas.width=image.width;canvas.height=image.height;
   const ctx = canvas.getContext("2d");
   ctx.drawImage(image,0,0);
   image.close();

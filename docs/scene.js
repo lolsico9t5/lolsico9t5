@@ -1,6 +1,6 @@
 import { mouthFrames } from "./flight-mouth.js";
 import { planEdgeTurn, advanceEdgeTurn } from "./flight-turn.js";
-import { createBreath } from "./fire.js?v=2";
+import { createBreath } from "./fire.js?v=3";
 
 export function startFlight(root, heroElement, assetURL = name => name) {
   const lifecycle = new AbortController();
@@ -29,11 +29,12 @@ export function startFlight(root, heroElement, assetURL = name => name) {
   let width=1,height=1,size=180,x,y,vx=0,vy=0,face=-1,heading=Math.PI,headingRate=0,roll=0,pitch=0,phase=0,heat=0;
   let turn=null, lastPreference=reduced.matches;
   let coastTime=0, wingLoad=.85, pitchRate=0, tailLean=0;
-  let active=!reduced.matches, drag=null, rig=null, frame=0, previous=0, elapsed=0;
-  let burst=0, fireLatched=false, space=false, demo=!reduced.matches;
+  let active=!reduced.matches, drag=null, rig=null, frame=0, previous=0;
+  let fireUntil=0;
+  let lastRender=0,renderDelta=0;
   let orbitAngle=null, orbitDirection=1;
-  let lap = phone.matches && active && !location.hash ? 0 : null;
-  let landing = null, scale = 1, rest = 0, seat, scrollLimit = 0;
+  let lap = active && !location.hash ? 0 : null;
+  let landing = null, scale = 1, rest = 0, restHeading = Math.PI, seat, scrollLimit = 0;
   if (phone.matches && location.hash) active = false;
 
   function seatPosition() {
@@ -43,10 +44,11 @@ export function startFlight(root, heroElement, assetURL = name => name) {
     if (landing) return;
     lap = null;
     clearInputs();
-    demo = false;
     turn = null;
-    const duration=clamp(Math.hypot(seat.x-x,seat.y-y)/180,2.4,4);
-    landing={x,y,scale,age:0,duration,
+    const duration=clamp(Math.hypot(seat.x-x,seat.y-y)/160,2.8,4.5);
+    restHeading=x<seat.x ? 0 : Math.PI;
+    const direction=Math.cos(restHeading);
+    landing={x,y,scale,age:0,duration,direction,
       controlX:clamp(x+vx*duration/4,30,width-30),
       controlY:clamp(y+vy*duration/4,30,height-70)};
     flight.dataset.state = "landing";
@@ -60,17 +62,17 @@ export function startFlight(root, heroElement, assetURL = name => name) {
     const oldX=x,oldY=y;
     // A continuous curved approach preserves the incoming direction and reaches
     // the ledge with zero velocity at the two repeated final control points.
-    x=a**4*path.x+4*a**3*t*path.controlX+6*a*a*t*t*Math.min(width-24,seat.x+72)
+    x=a**4*path.x+4*a**3*t*path.controlX+6*a*a*t*t*clamp(seat.x-path.direction*100,30,width-30)
       +(4*a*t**3+t**4)*seat.x;
-    y=a**4*path.y+4*a**3*t*path.controlY+6*a*a*t*t*(seat.y-86)
+    y=a**4*path.y+4*a**3*t*path.controlY+6*a*a*t*t*(seat.y-65)
       +(4*a*t**3+t**4)*seat.y;
     vx=dt ? (x-oldX)/dt : 0;
     vy=dt ? (y-oldY)/dt : 0;
     scale=path.scale+(seat.scale-path.scale)*smooth(.15,1,t);
-    rest=smooth(.58,1,t);
+    rest=smooth(.76,1,t);
     updatePose(dt,false,flightArea());
-    const settle=smooth(.55,1,t);
-    heading+=Math.atan2(Math.sin(Math.PI-heading),Math.cos(Math.PI-heading))*settle;
+    const settle=smooth(.66,1,t);
+    heading+=Math.atan2(Math.sin(restHeading-heading),Math.cos(restHeading-heading))*settle;
     pitch*=1-settle; roll*=1-settle;
     if(t===1) setActive(false);
   }
@@ -96,10 +98,10 @@ export function startFlight(root, heroElement, assetURL = name => name) {
     } else {
       x*=width/oldW; y*=height/oldH;
     }
-    const ratio=Math.min(1.35,devicePixelRatio);
+    const ratio=Math.min(phone.matches?1:1.35,devicePixelRatio);
     rigCanvas.width=Math.round(size*1.22*ratio);rigCanvas.height=Math.round(size*.5*1.64*ratio);
     const rock=perch.getBoundingClientRect();
-    seat={x:rock.left+rock.width*.53,y:rock.top-rock.width*.12,scale:rock.width*1.18/size};
+    seat={x:rock.left+rock.width*.53,y:rock.top-rock.width*.08,scale:clamp(rock.width*1.18/size,.68,.95)};
     scrollLimit=Math.max(0,document.documentElement.scrollHeight-height);
     if (landing) {landing=null;beginLanding();}
     turn=null; effects.resize(width,height);
@@ -176,7 +178,7 @@ export function startFlight(root, heroElement, assetURL = name => name) {
     // A flick released partly over an edge starts there and banks back into the normal flight area.
     box.left=Math.min(box.left,x); box.right=Math.max(box.right,x);
     box.top=Math.min(box.top,y); box.bottom=Math.max(box.bottom,y);
-    if(lap === null && !drag && !turn && !cameraMoving && !fireLatched) turn=planEdgeTurn(x,y,vx,vy,box,size);
+    if(lap === null && !drag && !turn && !cameraMoving && fireUntil===0) turn=planEdgeTurn(x,y,vx,vy,box,size);
     const banking=Boolean(turn);
     if(banking || drag || keys.size || coastTime>0) orbitAngle=null;
     if(turn) {
@@ -225,12 +227,12 @@ export function startFlight(root, heroElement, assetURL = name => name) {
     let arc=Math.atan2(Math.sin(desiredHeading-heading),Math.cos(desiredHeading-heading));
     if(Math.abs(arc)>Math.PI-.035 && Math.abs(headingRate)>.22) arc=Math.sign(headingRate)*Math.abs(arc);
     steerLead+=(clamp(arc,-1,1)-steerLead)*blend(9,dt);
-    const turnResponse=drag ? 7.2 : 5.9;
+    const turnResponse=drag ? 7.2 : 4.8;
     [heading,headingRate]=follow(heading,headingRate,heading+arc,dt,turnResponse);
     const targetPitch=clamp(Math.atan2(vy,Math.max(95,Math.abs(vx)))*.64,-.54,.51);
     [pitch,pitchRate]=follow(pitch,pitchRate,targetPitch,dt,7.4);
     // Begin the bank as the gaze turns. Level out progressively as the turn finishes.
-    const bankGoal=fireLatched ? 0 : -clamp(headingRate*.14+steerLead*.24,-.76,.76);
+    const bankGoal=fireUntil>0 ? 0 : -clamp(headingRate*.12+steerLead*.18,-.57,.57);
     roll+=(bankGoal-roll)*blend(5.9,dt);
     tailLean+=(clamp(pitchRate*.18+roll*.54,-.7,.7)-tailLean)*blend(3.8,dt);
   }
@@ -254,6 +256,11 @@ export function startFlight(root, heroElement, assetURL = name => name) {
     const bodyY=y+lift, angle=pitch*yaw+roll*Math.sin(heading);
     moveBody();
     if(rig && !contextLost) {
+      renderDelta+=dt;
+      const now=performance.now();
+      if(active && dt>0 && phone.matches && now-lastRender<32) return;
+      lastRender=now;
+      dt=renderDelta;renderDelta=0;
       body.style.transform='translateY('+lift+'px)';
       const nozzle=rig.render({dt,heading,pitch,roll,pace,heat,wingLoad,tailLean,size,steerLead,wingCycle,rest});
       effects.draw(dt,{x:x+nozzle.x*scale,y:y+(lift+nozzle.y)*scale,dx:nozzle.dx,dy:nozzle.dy},size,active?heat:0);
@@ -277,19 +284,16 @@ export function startFlight(root, heroElement, assetURL = name => name) {
     if(lastPreference!==reduced.matches) applyMotionPreference();
     if(!active || document.hidden) return;
     const dt=previous ? Math.min((now-previous)/1000,.05) : 1/60;
-    previous=now; elapsed+=dt;
-    if(demo && elapsed>1.15) {burst=.72;demo=false;}
-    burst=Math.max(0,burst-dt);
-    // A bank interrupted by the fire control eases level before the flame
-    // catches. Translation and wingbeats continue throughout the maneuver.
-    const firing=burst>0 || (fireLatched && Math.abs(roll)<.16) || space;
-    heat+=((firing?1:0)-heat)*blend(firing?15:8,dt);
+    previous=now;
+    const remaining=Math.max(0,(fireUntil-now)/1000);
+    if(fireUntil && !remaining) stopFire();
+    heat=fireUntil ? smooth(0,.15,3-remaining)*smooth(0,.4,remaining) : 0;
     if (landing) approachSeat(dt);
     else {
       scale += (1-scale)*blend(2.6,dt);
       rest += (0-rest)*blend(4,dt);
       steer(dt);
-      if(lap !== null && lap>=2*Math.PI) beginLanding();
+      if(lap !== null && lap>=Math.PI) beginLanding();
     }
     paint(dt);request();
   }
@@ -298,7 +302,7 @@ export function startFlight(root, heroElement, assetURL = name => name) {
     help.setAttribute("aria-expanded",String(show));
   }
   function engage() {
-    demo=false; coastTime=0; lap=null; landing=null;
+    coastTime=0; lap=null; landing=null;
     if(!active) setActive(true);
     flight.dataset.state="flying";
   }
@@ -308,7 +312,7 @@ export function startFlight(root, heroElement, assetURL = name => name) {
       drag=null; vx=vy=0; turn=null;
       if(dragon.hasPointerCapture(id)) dragon.releasePointerCapture(id);
     }
-    keys.clear();space=false;burst=0;setFire(false);
+    keys.clear();stopFire();
   }
   function setActive(value) {
     active=value;clearInputs();turn=null;coastTime=0;vx=vy=0;heat=0;
@@ -324,7 +328,8 @@ export function startFlight(root, heroElement, assetURL = name => name) {
       lap=null;
       cancelAnimationFrame(frame);frame=0;
       if(document.activeElement===dragon || document.activeElement===guideLaunch) land.focus({preventScroll:true});
-      seatPosition(); heading=lastCourse=Math.PI; pitch=roll=0;
+      seatPosition(); heading=lastCourse=restHeading; pitch=roll=0;
+      headingRate=pitchRate=steerLead=tailLean=0;
       rest=1;paint(0);
     } else {mountRig();request();}
   }
@@ -382,8 +387,7 @@ export function startFlight(root, heroElement, assetURL = name => name) {
     drag=null; coastTime=flick ? .75 : 0;
     if(dragon.hasPointerCapture(id)) dragon.releasePointerCapture(id);
     vx=flick?.x ?? 0; vy=flick?.y ?? 0;
-    if(flick && Math.hypot(vx,vy)>360) burst=.43;
-    if(!moved && e.type==="pointerup") burst=.70;
+    if(!moved && e.type==="pointerup") breatheFire();
 
     request();
   }
@@ -396,14 +400,21 @@ export function startFlight(root, heroElement, assetURL = name => name) {
   window.addEventListener("pointerup",release,pointerEvents);
   window.addEventListener("pointercancel",release,pointerEvents);
   dragon.addEventListener("lostpointercapture",release);
-  dragon.addEventListener("click",e=>{ if(e.detail===0) {engage();burst=.7;} });
-  function setFire(value) {
-    fireLatched=value;
-    fire.querySelector("span").textContent=value ? "Break fire" : "Breathe fire";
-    if (value) {demo=false; turn=null; burst=0;}
-    else {burst=0; space=false;}
+  dragon.addEventListener("click",e=>{ if(e.detail===0) {engage();breatheFire();} });
+  function stopFire() {
+    fireUntil=0;heat=0;
+    fire.disabled=false;
+    fire.querySelector("span").textContent="Breathe fire";
+    effects.clear();
   }
-  fire.addEventListener("click",()=>{engage();setFire(!fireLatched);},events);
+  function breatheFire() {
+    if(fireUntil) return;
+    fireUntil=performance.now()+3000;
+    fire.disabled=true;
+    fire.querySelector("span").textContent="Breathing…";
+    request();
+  }
+  fire.addEventListener("click",()=>{engage();breatheFire();},events);
   function launch() {
     engage();
     mountRig();
@@ -416,14 +427,14 @@ export function startFlight(root, heroElement, assetURL = name => name) {
     const origin=e.composedPath()[0];
     if(!active || e.ctrlKey || e.metaKey || e.altKey || (origin!==document.body && origin!==dragon)) return;
     if(e.code in directions) {e.preventDefault();engage();delete dragon.dataset.pointerFocus;if(!keys.has(e.code)) turn=null;keys.add(e.code);}
-    if(e.code==="Space") {e.preventDefault();engage();space=true;if(!e.repeat) burst=.48;}
+    if(e.code==="Space") {e.preventDefault();if(!e.repeat) {engage();breatheFire();}}
   },events);
-  document.addEventListener("keyup",e=>{keys.delete(e.code);if(e.code==="Space") space=false;},events);
+  document.addEventListener("keyup",e=>{keys.delete(e.code);},events);
   window.addEventListener("blur",clearInputs,events);
   document.addEventListener("visibilitychange",()=>{previous=0;if(document.hidden) clearInputs();else request();},events);
   function applyMotionPreference() {
     if(lastPreference===reduced.matches) return;
-    lastPreference=reduced.matches; demo=false; lap=null; setActive(!lastPreference && !phone.matches);
+    lastPreference=reduced.matches; lap=null; setActive(!lastPreference && !phone.matches);
   }
   reduced.addEventListener("change",applyMotionPreference,events);
   let contextLost=false, loading=false;
@@ -460,9 +471,9 @@ export function startFlight(root, heroElement, assetURL = name => name) {
         }
         await new Promise(resolve=>requestAnimationFrame(resolve));
         if(lifecycle.signal.aborted || !active) return;
-        const {createDragonModel}=await import("./dragon-model.js?v=9");
+        const {createDragonModel}=await import("./dragon-model.js?v=10");
         if(lifecycle.signal.aborted) return;
-        const model=await createDragonModel(rigCanvas,assetURL("flight-dragon.glb"));
+        const model=await createDragonModel(rigCanvas,assetURL("flight-dragon-lite.glb"),phone.matches);
         if(lifecycle.signal.aborted) {model.dispose();return;}
         rig=model;
       }

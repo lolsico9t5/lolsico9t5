@@ -1,8 +1,8 @@
 // The hot core stays attached to the mouth. Detached flame and embers keep their world positions.
 export function createBreath(canvas) {
   const ctx = canvas.getContext("2d");
-  const clouds = [], sparks = [];
-  let width=0, height=0, carry=0, time=0;
+  const clouds = [];
+  let width=0, height=0, carry=0, time=0, dirty=false;
   function puff(colors) {
     const tile = document.createElement("canvas");
     tile.width = tile.height = 72;
@@ -17,11 +17,11 @@ export function createBreath(canvas) {
 
   function resize(w,h) {
     width=w; height=h;
-    const ratio=Math.min(devicePixelRatio,1.6);
+    const ratio=Math.min(devicePixelRatio,1);
     canvas.width=Math.round(w*ratio); canvas.height=Math.round(h*ratio);
     ctx.setTransform(canvas.width/w,0,0,canvas.height/h,0,0);
   }
-  function clear() { clouds.length=sparks.length=0; carry=0; ctx.clearRect(0,0,width,height); }
+  function clear() { clouds.length=0; carry=0; if(dirty) ctx.clearRect(0,0,width,height); dirty=false; }
   function launch(m, size) {
     const spread=(Math.random()-.5)*.30;
     const nx=m.dx*Math.cos(spread)-m.dy*Math.sin(spread);
@@ -30,7 +30,6 @@ export function createBreath(canvas) {
     const bit={x:m.x,y:m.y+scrollY,vx:nx*velocity,vy:ny*velocity,age:0,
       life:.40+Math.random()*.33,r:size*(.026+.032*Math.random()),seed:Math.random()*6.28};
     clouds.push(bit);
-    if (Math.random()<.42) sparks.push({...bit,vy:bit.vy+(Math.random()-.5)*size*.65,life:.38+Math.random()*.56,r:Math.max(.8,size*.005)});
   }
   function core(m, size, strength) {
     ctx.save(); ctx.translate(m.x,m.y); ctx.rotate(Math.atan2(m.dy,m.dx));
@@ -48,10 +47,11 @@ export function createBreath(canvas) {
     ctx.restore();
   }
   function draw(dt, mouth, size, strength) {
-    if (strength < .002 && !clouds.length && !sparks.length) return;
+    if(strength<=0) {clear();return;}
+    dirty=true;
     time+=dt; ctx.clearRect(0,0,width,height);
-    carry+=dt*115*strength;
-    while(carry>=1 && clouds.length<205) {launch(mouth,size);carry--;}
+    carry+=dt*70*strength;
+    while(carry>=1 && clouds.length<80) {launch(mouth,size);carry--;}
     carry=Math.min(carry,1);
     for (let i=clouds.length-1;i>=0;i--) {
       const b=clouds[i]; b.age+=dt;
@@ -68,14 +68,6 @@ export function createBreath(canvas) {
     ctx.globalCompositeOperation="lighter"; ctx.globalAlpha=1;
     if(strength>.02) core(mouth,size,strength);
     ctx.lineCap="round";
-    for(let i=sparks.length-1;i>=0;i--) {
-      const s=sparks[i];s.age+=dt;
-      if(s.age>=s.life) {sparks.splice(i,1);continue;}
-      s.vy-=size*.34*dt;s.vx*=Math.exp(-1.35*dt);
-      s.x+=s.vx*dt;s.y+=s.vy*dt;
-      ctx.globalAlpha=1-s.age/s.life; ctx.strokeStyle="#ffcd89";ctx.lineWidth=s.r;
-      ctx.beginPath();ctx.moveTo(s.x,s.y-scrollY);ctx.lineTo(s.x-s.vx*.012,s.y-scrollY-s.vy*.012);ctx.stroke();
-    }
     ctx.globalAlpha=1;ctx.globalCompositeOperation="source-over";
   }
   return { resize, clear, draw };

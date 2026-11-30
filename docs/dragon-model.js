@@ -4,10 +4,10 @@ import {
   MathUtils, PerspectiveCamera, PointLight, Scene, Vector3, WebGLRenderer
 } from "./vendor/three-flight.module.js?v=7";
 
-export async function createDragonModel(canvas, url) {
-  const renderer = new WebGLRenderer({canvas, alpha:true, antialias:true, powerPreference:"low-power"});
+export async function createDragonModel(canvas, url, mobile=false) {
+  const renderer = new WebGLRenderer({canvas, alpha:true, antialias:!mobile, powerPreference:"low-power"});
   renderer.setClearColor(0x000000, 0);
-  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.enabled = false;
   let asset;
   try {
     asset = await new GLTFLoader().loadAsync(url);
@@ -28,7 +28,7 @@ export async function createDragonModel(canvas, url) {
     return lamp;
   }
   const key = light(0xffe4c1, 2.55, -4, 7, 5);
-  key.castShadow = true;
+  key.castShadow = false;
   Object.assign(key.shadow.camera,{left:-5,right:5,top:5,bottom:-5,near:.5,far:23});
   key.shadow.camera.updateProjectionMatrix();
   key.shadow.mapSize.set(512,512);
@@ -81,18 +81,27 @@ export async function createDragonModel(canvas, url) {
   // Capture a compact, symmetric resting pose before the flight clips run.
   const restingPose=[];
   model.traverse(node=>{
-    if(node.isBone) restingPose.push({node,quaternion:node.quaternion.clone()});
+    if(node.isBone) restingPose.push({node,quaternion:node.quaternion.clone(),scale:node.scale.clone(),baseScale:node.scale.clone()});
   });
   for(const side of ["L","R"]) {
     const sign=side==="L" ? 1 : -1;
-    for(const [name,angle] of [["WingArm",.72],["WingWrist",1.12],["WingHand",.35]]) {
+    for(const [name,angle] of [["WingArm",.45],["WingWrist",1.6],["WingHand",-.4]]) {
       const node=model.getObjectByName(name+side);
       const pose=restingPose.find(entry=>entry.node===node);
       node.rotateY(sign*angle);
-      if(name==="WingArm") node.rotateX(sign*.20);
+      if(name==="WingArm") node.rotateX(sign*.10);
       pose.quaternion.copy(node.quaternion);
+      if(name==="WingArm") pose.scale.set(1,.65,.38);
+      if(name==="WingWrist") pose.scale.set(1,.85,.50);
       node.quaternion.identity();
     }
+  }
+  for(const [name,angle] of [["Neck1",.12],["Neck2",.10],["Head",-.12],["ForelegL",-.22],["ForelegR",-.22],["HindlegL",.18],["HindlegR",.18]]) {
+    const node=model.getObjectByName(name);
+    const original=node.quaternion.clone();
+    node.rotateZ(angle);
+    restingPose.find(pose=>pose.node===node).quaternion.copy(node.quaternion);
+    node.quaternion.copy(original);
   }
   const mixer = new AnimationMixer(model);
   const clip = name => mixer.clipAction(asset.animations.find(a=>a.name===name)).play();
@@ -154,6 +163,7 @@ export async function createDragonModel(canvas, url) {
     airframe.position.z=depth;
     firelight.intensity=heat*(2.0+.25*Math.sin(flightTime*29));
     if (eyes) eyes.emissiveIntensity=.82+.65*heat;
+    for(const pose of restingPose) pose.node.scale.copy(pose.baseScale).lerp(pose.scale,rest);
     if(rest>0) {
       for(const pose of restingPose) pose.node.quaternion.slerp(pose.quaternion,rest);
     }
