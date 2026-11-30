@@ -31,9 +31,10 @@ export function startFlight(root, heroElement, assetURL = name => name) {
   let coastTime=0, wingLoad=.85, pitchRate=0, tailLean=0;
   let active=!reduced.matches, drag=null, rig=null, frame=0, previous=0;
   let fireUntil=0;
+  let openingBreathPending=active && !location.hash, openingAge=0;
   let lastRender=0,renderDelta=0;
   let orbitAngle=null, orbitDirection=1;
-  let lap = active && !location.hash ? 0 : null;
+  let lap = phone.matches && active && !location.hash ? 0 : null;
   let landing = null, scale = 1, rest = 0, restHeading = Math.PI, seat, scrollLimit = 0;
   if (phone.matches && location.hash) active = false;
 
@@ -42,11 +43,12 @@ export function startFlight(root, heroElement, assetURL = name => name) {
   }
   function beginLanding() {
     if (landing) return;
+    openingBreathPending=false;
     lap = null;
     clearInputs();
     turn = null;
     const duration=clamp(Math.hypot(seat.x-x,seat.y-y)/160,2.8,4.5);
-    restHeading=x<seat.x ? 0 : Math.PI;
+    restHeading=Math.PI;
     const direction=Math.cos(restHeading);
     landing={x,y,scale,age:0,duration,direction,
       controlX:clamp(x+vx*duration/4,30,width-30),
@@ -285,6 +287,11 @@ export function startFlight(root, heroElement, assetURL = name => name) {
     if(!active || document.hidden) return;
     const dt=previous ? Math.min((now-previous)/1000,.05) : 1/60;
     previous=now;
+    // Share the flight clock; wait for the visible dragon before its one welcome breath.
+    if(openingBreathPending && (rig || atlasReady || !loading)) {
+      openingAge+=dt;
+      if(openingAge>=1.1) breatheFire();
+    }
     const remaining=Math.max(0,(fireUntil-now)/1000);
     if(fireUntil && !remaining) stopFire();
     heat=fireUntil ? smooth(0,.15,3-remaining)*smooth(0,.4,remaining) : 0;
@@ -293,7 +300,7 @@ export function startFlight(root, heroElement, assetURL = name => name) {
       scale += (1-scale)*blend(2.6,dt);
       rest += (0-rest)*blend(4,dt);
       steer(dt);
-      if(lap !== null && lap>=Math.PI) beginLanding();
+      if(lap !== null && lap>=Math.PI && !openingBreathPending && !fireUntil) beginLanding();
     }
     paint(dt);request();
   }
@@ -302,6 +309,7 @@ export function startFlight(root, heroElement, assetURL = name => name) {
     help.setAttribute("aria-expanded",String(show));
   }
   function engage() {
+    openingBreathPending=false;
     coastTime=0; lap=null; landing=null;
     if(!active) setActive(true);
     flight.dataset.state="flying";
@@ -408,6 +416,7 @@ export function startFlight(root, heroElement, assetURL = name => name) {
     effects.clear();
   }
   function breatheFire() {
+    openingBreathPending=false;
     if(fireUntil) return;
     fireUntil=performance.now()+3000;
     fire.disabled=true;
@@ -434,6 +443,7 @@ export function startFlight(root, heroElement, assetURL = name => name) {
   document.addEventListener("visibilitychange",()=>{previous=0;if(document.hidden) clearInputs();else request();},events);
   function applyMotionPreference() {
     if(lastPreference===reduced.matches) return;
+    openingBreathPending=false;
     lastPreference=reduced.matches; lap=null; setActive(!lastPreference && !phone.matches);
   }
   reduced.addEventListener("change",applyMotionPreference,events);
