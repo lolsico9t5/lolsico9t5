@@ -118,7 +118,6 @@ body:has(#flight:not([hidden]) #creature:not([hidden])) .resting-dragon {display
   width: var(--extent,100%); height: var(--extent,100%); pointer-events: none;
 }
 .world[href="#certificates"] .globe {--extent: 225%}
-.orbit-pan {display: none}
 
 .world-name {
   position: absolute; top: calc(50% + var(--body-size) / 2 + 4px);
@@ -170,11 +169,9 @@ body:has(#flight:not([hidden]) #creature:not([hidden])) .resting-dragon {display
   .scroll-cue {bottom: 4.3rem}
   .solar-nav {padding-inline: 0}
   .map-heading {padding-inline: 6%}
-  .orbit-viewport {width: 100%; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; scrollbar-color: #b9add3 #232438}
+  .orbit-viewport {width: 100%; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none}
+  .orbit-viewport::-webkit-scrollbar {display: none}
   .orbit-map {--pad-x: 70px; --pad-y: 80px; width: 800px; max-width: none; height: 560px; margin-inline: 0}
-  .orbit-pan:not([hidden]) {display: flex; align-items: center; gap: 18px; margin: 12px 6% 0; color: #e2dcef; font-size: .9rem}
-  .orbit-pan input {width: 100%; height: 44px; accent-color: #d1b7e6; cursor: ew-resize}
-  .orbit-pan span {white-space: nowrap}
   .world {--body-size: calc(var(--diameter) * .86)}
   .world-name {font-size: .94rem}
 }
@@ -184,7 +181,7 @@ body:has(#flight:not([hidden]) #creature:not([hidden])) .resting-dragon {display
 }
 #perch {
   position: fixed; right: max(22px,env(safe-area-inset-right)); bottom: max(63px,calc(env(safe-area-inset-bottom) + 49px));
-  width: clamp(108px,12vw,152px); height: 31px; pointer-events: none; z-index: 9;
+  width: clamp(108px,12vw,152px); height: 31px; pointer-events: none; z-index: 12;
   filter: drop-shadow(0 7px 12px #0008);
 }
 #perch::before {

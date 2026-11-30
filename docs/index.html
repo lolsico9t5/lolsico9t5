@@ -9,7 +9,7 @@
   <link rel="icon" href="dragon-start.webp" type="image/webp">
   <link rel="stylesheet" href="scene.css?v=7">
   <link rel="stylesheet" href="certificates.css">
-  <link rel="stylesheet" href="celestial.css?v=9">
+  <link rel="stylesheet" href="celestial.css?v=10">
   <script>
     if (location.hash.length < 2 && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
       document.documentElement.classList.add("awaiting-portrait");
@@ -39,7 +39,6 @@
     <div class="map-heading">
       <h2 id="solar-heading">Explore <em>my orbit</em></h2>
     </div>
-    <label class="orbit-pan" hidden><span>Explore orbit</span><input type="range" min="0" max="100" value="50" aria-label="Pan across the solar system"></label>
     <div class="orbit-viewport">
       <div class="orbit-map">
         <div class="sun" style="--tile-x:100%;--tile-y:100%" aria-hidden="true"></div>
@@ -207,9 +206,9 @@ My Game Night Edition prompt became a playable game in <strong>Gemini Canvas</st
     import "./certificates.js";
     import "./sky.js?v=2";
     import "./activity.js?v=2";
-    import { startFlight } from "./scene.js?v=15";
+    import { startFlight } from "./scene.js?v=16";
     startFlight(document, document.querySelector(".arrival"));
   </script>
-  <script type="module" src="celestial.js?v=9"></script>
+  <script type="module" src="celestial.js?v=10"></script>
 </body>
 </html>

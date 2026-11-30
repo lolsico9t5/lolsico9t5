@@ -59,6 +59,7 @@ function gatherPortrait() {
     root.classList.remove("awaiting-portrait");
     canvas.hidden = true;
     layers.forEach(el=>{ el.style.opacity="1"; el.style.maskImage=""; });
+    startSurfaces().catch(()=>{});
   }
   layers.forEach(el=>el.style.opacity="0");
   root.classList.remove("awaiting-portrait");
@@ -166,8 +167,6 @@ function gatherPortrait() {
 
 const map=document.querySelector(".orbit-map");
 const viewport=map.parentElement;
-const pan=document.querySelector(".orbit-pan");
-const slider=pan.querySelector("input");
 const worlds=[...map.querySelectorAll(".world")];
 const hosts=[...worlds.map(world=>world.querySelector(".globe")),map.querySelector(".sun")];
 const motion=matchMedia("(prefers-reduced-motion: reduce)");
@@ -176,7 +175,7 @@ const radii=worlds.map(world=>Number(world.style.getPropertyValue("--radius")));
 const angles=worlds.map(world=>parseFloat(world.style.getPropertyValue("--angle"))*Math.PI/180);
 let width=1,height=1,rx=1,ry=1,sizes=[],phase=0,seconds=0;
 let frame=0,previous=0,visible=false,held=false,hover=false,focused=false;
-let renderer,staticSurfaces,panDistance=0,loading=false,failed=false;
+let renderer,staticSurfaces,panDistance=0,loading=false,failed=false,disposed=false;
 
 function bodies() {
   return [...worlds.map((world,i)=>{
@@ -207,27 +206,25 @@ function measure() {
   paint();
   const overflow=Math.max(0,width-viewport.clientWidth);
   if(overflow!==panDistance) {
-    const fraction=panDistance ? slider.valueAsNumber/100 : .5;
+    const fraction=panDistance ? viewport.scrollLeft/panDistance : .5;
     panDistance=overflow;
-    pan.hidden=overflow===0;
     viewport.scrollLeft=overflow*fraction;
   }
 }
-slider.addEventListener("input",()=>{viewport.scrollLeft=panDistance*slider.valueAsNumber/100;});
-viewport.addEventListener("scroll",()=>{
-  if(panDistance) slider.value=String(Math.round(viewport.scrollLeft/panDistance*100));
-},{passive:true});
 async function startSurfaces() {
-  if(loading || renderer || staticSurfaces) return;
+  if(disposed || loading || renderer || staticSurfaces) return;
   loading=true;
   try {
     if(failed) throw new Error("Use the static surface fallback");
-    const {createPlanetRenderer}=await import("./planet-renderer.js?v=1");
+    const {createPlanetRenderer}=await import("./planet-renderer.js?v=2");
+    if(disposed) return;
     renderer=await createPlanetRenderer(map);
+    if(disposed) {renderer.dispose();renderer=null;return;}
     measure();
     map.classList.add("surfaces-live");
   } catch {
     renderer?.dispose();renderer=null;
+    if(disposed) return;
     // Keep the same texture maps when the GPU is unavailable.
     const {loadSurfaces}=await import("./planet-surfaces.js?v=6");
     const canvases=hosts.map(host=>{
@@ -239,6 +236,7 @@ async function startSurfaces() {
   } finally {loading=false;sync();}
 }
 map.addEventListener("planet-renderer-lost",()=>{
+  if(disposed) return;
   renderer?.dispose();renderer=null;failed=true;startSurfaces().catch(()=>{});
 });
 function tick(now) {
@@ -253,11 +251,11 @@ function tick(now) {
 }
 function sync() {
   cancelAnimationFrame(frame);previous=0;
-  if(renderer && visible && !motion.matches && !document.hidden) frame=requestAnimationFrame(tick);
+  if(!disposed && renderer && visible && !motion.matches && !document.hidden) frame=requestAnimationFrame(tick);
 }
 viewport.addEventListener("pointerover",e=>{hover=e.pointerType!=="touch" && !!e.target.closest(".world");});
 viewport.addEventListener("pointerleave",()=>{hover=false;});
-for(const element of [viewport,slider]) element.addEventListener("pointerdown",()=>{held=true;});
+viewport.addEventListener("pointerdown",()=>{held=true;});
 for(const event of ["pointerup","pointercancel","blur"]) window.addEventListener(event,()=>{held=false;});
 map.addEventListener("focusin",()=>{focused=true;});
 map.addEventListener("focusout",e=>{focused=map.contains(e.relatedTarget);});
@@ -265,7 +263,15 @@ motion.addEventListener("change",sync);
 document.addEventListener("visibilitychange",sync);
 new ResizeObserver(measure).observe(map);
 new ResizeObserver(measure).observe(viewport);
-new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;sync();}).observe(map);
+new IntersectionObserver(([entry])=>{
+  visible=entry.isIntersecting;
+  if(visible) startSurfaces().catch(()=>{});
+  sync();
+}).observe(map);
+window.addEventListener("pagehide",event=>{
+  cancelAnimationFrame(frame);previous=0;
+  if(!event.persisted) {disposed=true;renderer?.dispose();renderer=null;}
+});
+window.addEventListener("pageshow",event=>{if(event.persisted) sync();});
 measure();
-startSurfaces().catch(()=>{});
 gatherPortrait();

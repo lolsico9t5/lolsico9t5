@@ -178,7 +178,10 @@ export async function createDragonModel(canvas, url, mobile=false) {
     else { dx=0; dy=1; }
     return {x:snout.x*w,y:-snout.y*h,dx,dy};
   }
+  let disposed=false;
   function dispose() {
+    if(disposed) return;
+    disposed=true;
     mixer.stopAllAction();
     mixer.uncacheRoot(model);
     model.traverse(node=>{
@@ -190,6 +193,10 @@ export async function createDragonModel(canvas, url, mobile=false) {
       }
     });
     renderer.dispose();
+    renderer.forceContextLoss();
   }
+  // Compile before the moving model is revealed, without blocking on shader readiness.
+  try { await renderer.compileAsync(scene,camera); }
+  catch(error) { dispose(); throw error; }
   return {render,dispose};
 }

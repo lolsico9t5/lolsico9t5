@@ -131,7 +131,7 @@ export function startFlight(root, heroElement, assetURL = name => name) {
     placeAt(drag.px-drag.ox,drag.py-drag.oy);
   }
   function request() {
-    if(!frame && active && !document.hidden) frame=requestAnimationFrame(tick);
+    if(!frame && active && !document.hidden && !lifecycle.signal.aborted) frame=requestAnimationFrame(tick);
   }
   function nearEdge(coordinate,margin) {
     if(coordinate<margin) return -clamp((margin-coordinate)/margin,0,1);
@@ -260,7 +260,7 @@ export function startFlight(root, heroElement, assetURL = name => name) {
     if(rig && !contextLost) {
       renderDelta+=dt;
       const now=performance.now();
-      if(active && dt>0 && phone.matches && now-lastRender<32) return;
+      if(active && dt>0 && now-lastRender<(phone.matches?32:1000/60-1)) return;
       lastRender=now;
       dt=renderDelta;renderDelta=0;
       body.style.transform='translateY('+lift+'px)';
@@ -285,6 +285,8 @@ export function startFlight(root, heroElement, assetURL = name => name) {
     frame=0;
     if(lastPreference!==reduced.matches) applyMotionPreference();
     if(!active || document.hidden) return;
+    // Keep the starting pose steady while the model and its shaders are prepared.
+    if(!rig && !atlasReady && !drag && !keys.size && !fireUntil) {previous=0;request();return;}
     const dt=previous ? Math.min((now-previous)/1000,.05) : 1/60;
     previous=now;
     // Share the flight clock; wait for the visible dragon before its one welcome breath.
@@ -481,11 +483,12 @@ export function startFlight(root, heroElement, assetURL = name => name) {
         }
         await new Promise(resolve=>requestAnimationFrame(resolve));
         if(lifecycle.signal.aborted || !active) return;
-        const {createDragonModel}=await import("./dragon-model.js?v=10");
+        const {createDragonModel}=await import("./dragon-model.js?v=11");
         if(lifecycle.signal.aborted) return;
         const model=await createDragonModel(rigCanvas,assetURL("flight-dragon-lite.glb"),phone.matches);
         if(lifecycle.signal.aborted) {model.dispose();return;}
         rig=model;
+        previous=0;renderDelta=0;lastRender=0;
       }
       if(!contextLost) dragon.classList.add("rigged");
     } catch {
@@ -509,11 +512,20 @@ export function startFlight(root, heroElement, assetURL = name => name) {
   });
   pageSize.observe(document.body);
   window.addEventListener("resize",resize,events);
+  window.addEventListener("pagehide",event=>{
+    cancelAnimationFrame(frame);frame=0;previous=0;clearInputs();
+    if(!event.persisted) dispose();
+  },events);
+  window.addEventListener("pageshow",event=>{
+    if(event.persisted) {previous=0;renderDelta=0;request();}
+  },events);
 
-  return () => {
+  function dispose() {
+    if(lifecycle.signal.aborted) return;
     pageSize.disconnect();lifecycle.abort();
     active=false; clearInputs(); cancelAnimationFrame(frame); effects.clear();
     // Release GPU resources when the host navigates away and removes the overlay.
     rig?.dispose();
-  };
+  }
+  return dispose;
 }

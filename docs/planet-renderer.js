@@ -129,12 +129,17 @@ export async function createPlanetRenderer(map) {
       gl.drawArrays(gl.TRIANGLES,0,6);
     });
   }
+  let disposed=false;
   canvas.addEventListener("webglcontextlost",event=>{
     event.preventDefault();
+    if(disposed) return;
     map.dispatchEvent(new Event("planet-renderer-lost"));
   });
   function dispose() {
+    if(disposed) return;
+    disposed=true;
     gl.deleteTexture(texture); gl.deleteBuffer(buffer); gl.deleteProgram(program);
+    gl.getExtension("WEBGL_lose_context")?.loseContext();
     canvas.remove();
   }
   return {resize,draw,dispose};
