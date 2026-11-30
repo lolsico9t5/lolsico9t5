@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://raw.githubusercontent.com https://lolsico9t5.github.io; connect-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0c101a">
   <title>Benjamin Franklin A · Dragon flight</title>
@@ -10,12 +12,7 @@
   <link rel="stylesheet" href="scene.css?v=7">
   <link rel="stylesheet" href="certificates.css">
   <link rel="stylesheet" href="celestial.css?v=10">
-  <script>
-    if (location.hash.length < 2 && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      document.documentElement.classList.add("awaiting-portrait");
-      setTimeout(() => document.documentElement.classList.remove("awaiting-portrait"), 5200);
-    }
-  </script>
+  <script src="boot.js?v=1"></script>
   <link rel="license" type="text/plain" href="texture-license.txt" title="Planet texture attribution">
 </head>
 <body>
@@ -202,13 +199,7 @@ My Game Night Edition prompt became a playable game in <strong>Gemini Canvas</st
     </aside>
   </div>
   <footer class="back"><a href="https://github.com/lolsico9t5">Back to GitHub ↗</a></footer>
-  <script type="module">
-    import "./certificates.js";
-    import "./sky.js?v=2";
-    import "./activity.js?v=2";
-    import { startFlight } from "./scene.js?v=16";
-    startFlight(document, document.querySelector(".arrival"));
-  </script>
-  <script type="module" src="celestial.js?v=10"></script>
+  <script type="module" src="main.js?v=1"></script>
+  <script type="module" src="celestial.js?v=11"></script>
 </body>
 </html>

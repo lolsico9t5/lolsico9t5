@@ -52,7 +52,7 @@ function gatherPortrait() {
     return;
   }
   const layers = [image,...lines];
-  let observer, frame=0;
+  let observer, frame=0, lastDraw=0;
   function finish() {
     cancelAnimationFrame(frame);
     observer?.disconnect();
@@ -94,7 +94,7 @@ function gatherPortrait() {
     function measure() {
       const area=canvas.getBoundingClientRect();
       width=area.width; height=area.height;
-      const dpr=Math.min(1.5,devicePixelRatio);
+      const dpr=Math.min(matchMedia("(max-width: 650px)").matches?1:1.25,devicePixelRatio);
       canvas.width=Math.round(width*dpr); canvas.height=Math.round(height*dpr);
       ctx.setTransform(dpr,0,0,dpr,0,0);
       stars.length=0;
@@ -122,6 +122,8 @@ function gatherPortrait() {
     function draw(now) {
       const t=(now-start)*1.25;
       if(t>=4900 || motionPreference.matches) {finish();return;}
+      if(lastDraw && now-lastDraw<1000/30-1) {frame=requestAnimationFrame(draw);return;}
+      lastDraw=now;
       const focus=ease(limit((t-1250)/3050));
       image.style.opacity=focus>0?"1":"0";
       const edge=focus*150-20;

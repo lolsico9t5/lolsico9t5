@@ -101,7 +101,9 @@ export function startFlight(root, heroElement, assetURL = name => name) {
       x*=width/oldW; y*=height/oldH;
     }
     const ratio=Math.min(phone.matches?1:1.35,devicePixelRatio);
-    rigCanvas.width=Math.round(size*1.22*ratio);rigCanvas.height=Math.round(size*.5*1.64*ratio);
+    const pixelsWide=Math.round(size*1.22*ratio),pixelsHigh=Math.round(size*.5*1.64*ratio);
+    if(rigCanvas.width!==pixelsWide) rigCanvas.width=pixelsWide;
+    if(rigCanvas.height!==pixelsHigh) rigCanvas.height=pixelsHigh;
     const rock=perch.getBoundingClientRect();
     seat={x:rock.left+rock.width*.53,y:rock.top-rock.width*.08,scale:clamp(rock.width*1.18/size,.68,.95)};
     scrollLimit=Math.max(0,document.documentElement.scrollHeight-height);
@@ -483,9 +485,9 @@ export function startFlight(root, heroElement, assetURL = name => name) {
         }
         await new Promise(resolve=>requestAnimationFrame(resolve));
         if(lifecycle.signal.aborted || !active) return;
-        const {createDragonModel}=await import("./dragon-model.js?v=11");
+        const {createDragonModel}=await import("./dragon-model.js?v=12");
         if(lifecycle.signal.aborted) return;
-        const model=await createDragonModel(rigCanvas,assetURL("flight-dragon-lite.glb"),phone.matches);
+        const model=await createDragonModel(rigCanvas,assetURL("flight-dragon-lite.glb"),phone.matches,lifecycle.signal);
         if(lifecycle.signal.aborted) {model.dispose();return;}
         rig=model;
         previous=0;renderDelta=0;lastRender=0;

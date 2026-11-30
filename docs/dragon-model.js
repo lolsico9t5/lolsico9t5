@@ -4,17 +4,30 @@ import {
   MathUtils, PerspectiveCamera, PointLight, Scene, Vector3, WebGLRenderer
 } from "./vendor/three-flight.module.js?v=7";
 
-export async function createDragonModel(canvas, url, mobile=false) {
+function disposeAsset(model) {
+  const skeletons=new Set(),textures=new Set();
+  model.traverse(node=>{
+    if(!node.isMesh) return;
+    node.geometry.dispose();
+    if(node.skeleton) skeletons.add(node.skeleton);
+    for(const material of [].concat(node.material)) {
+      if(material.map) textures.add(material.map);
+      material.dispose();
+    }
+  });
+  skeletons.forEach(skeleton=>skeleton.dispose());
+  textures.forEach(texture=>{texture.image?.close?.();texture.dispose();});
+}
+
+export async function createDragonModel(canvas, url, mobile=false, signal) {
+  // Rapid refreshes cancel the download before allocating another graphics context.
+  const response=await fetch(url,{signal});
+  if(!response.ok) throw new Error("Dragon model could not load");
+  const asset=await new GLTFLoader().parseAsync(await response.arrayBuffer(),new URL(".",new URL(url,location.href)).href);
+  if(signal?.aborted) {disposeAsset(asset.scene);signal.throwIfAborted();}
   const renderer = new WebGLRenderer({canvas, alpha:true, antialias:!mobile, powerPreference:"low-power"});
   renderer.setClearColor(0x000000, 0);
   renderer.shadowMap.enabled = false;
-  let asset;
-  try {
-    asset = await new GLTFLoader().loadAsync(url);
-  } catch (error) {
-    renderer.dispose();
-    throw error;
-  }
   const scene = new Scene();
   const camera = new PerspectiveCamera(28, 1, .1, 60);
   camera.position.set(0, 4.0, 13.2);
@@ -135,11 +148,11 @@ export async function createDragonModel(canvas, url, mobile=false) {
     glide.setEffectiveWeight(soaring).setEffectiveTimeScale(.88);
     // Restore the previous animated pose before mixing, so offsets never accumulate.
     for (const joint of secondary) joint.node.quaternion.copy(joint.base);
-    mixer.update(dt);
     if(wingCycle!==undefined) {
-      flap.time=wingCycle*flap.getClip().duration;
-      mixer.update(0);
+      const duration=flap.getClip().duration;
+      flap.time=(wingCycle*duration-dt*flap.getEffectiveTimeScale()+duration)%duration;
     }
+    mixer.update(dt);
     for (const joint of secondary) joint.base.copy(joint.node.quaternion);
     for (let i=0;i<tail.length;i++) {
       const bend=(i+1)/tail.length;
@@ -182,21 +195,17 @@ export async function createDragonModel(canvas, url, mobile=false) {
   function dispose() {
     if(disposed) return;
     disposed=true;
+    signal?.removeEventListener("abort",dispose);
     mixer.stopAllAction();
     mixer.uncacheRoot(model);
-    model.traverse(node=>{
-      if (!node.isMesh) return;
-      node.geometry.dispose();
-      node.skeleton?.dispose();
-      for (const mat of [].concat(node.material)) {
-        mat.map?.dispose(); mat.dispose();
-      }
-    });
+    disposeAsset(model);
     renderer.dispose();
     renderer.forceContextLoss();
   }
   // Compile before the moving model is revealed, without blocking on shader readiness.
+  signal?.addEventListener("abort",dispose,{once:true});
   try { await renderer.compileAsync(scene,camera); }
   catch(error) { dispose(); throw error; }
+  if(signal?.aborted) {dispose();signal.throwIfAborted();}
   return {render,dispose};
 }
