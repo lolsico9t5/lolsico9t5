@@ -16,6 +16,7 @@ export function createBreath(canvas) {
   const smoke = puff([[0,"#87506760"],[.52,"#6b415749"],[1,"#3b2e5100"]]);
 
   function resize(w,h) {
+    if (width===w && height===h) return;
     width=w; height=h;
     const ratio=Math.min(devicePixelRatio,1);
     canvas.width=Math.round(w*ratio); canvas.height=Math.round(h*ratio);

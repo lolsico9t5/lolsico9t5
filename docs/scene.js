@@ -1,6 +1,6 @@
 import { mouthFrames } from "./flight-mouth.js";
 import { planEdgeTurn, advanceEdgeTurn } from "./flight-turn.js";
-import { createBreath } from "./fire.js?v=3";
+import { createBreath } from "./fire.js?v=4";
 
 export function startFlight(root, heroElement, assetURL = name => name) {
   const lifecycle = new AbortController();
@@ -20,6 +20,13 @@ export function startFlight(root, heroElement, assetURL = name => name) {
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const phone = matchMedia("(max-width: 650px), (max-width: 950px) and (pointer: coarse)");
   const perch = root.querySelector("#perch");
+  const perchedPose = root.querySelector(".perched-pose");
+  function preparePerchedPose() {
+    if (!phone.matches || perchedPose.hasAttribute("src")) return;
+    perchedPose.addEventListener("load", () => dragon.classList.add("pose-ready"), {once:true});
+    perchedPose.addEventListener("error", () => { if (!active && !rig) loadAtlas(); }, {once:true});
+    perchedPose.src = assetURL("dragon-perched.png");
+  }
   const guideLaunch = root.querySelector("#guide-launch");
   const keys = new Set();
   const directions = {ArrowLeft:[-1,0],KeyA:[-1,0],ArrowRight:[1,0],KeyD:[1,0],
@@ -43,6 +50,7 @@ export function startFlight(root, heroElement, assetURL = name => name) {
   }
   function beginLanding() {
     if (landing) return;
+    preparePerchedPose();
     openingBreathPending=false;
     lap = null;
     clearInputs();
@@ -84,7 +92,7 @@ export function startFlight(root, heroElement, assetURL = name => name) {
   function resize() {
     const oldW=width,oldH=height;
     if(lifecycle.signal.aborted) return;
-    width=document.documentElement.clientWidth; height=flight.clientHeight;
+    width=flight.clientWidth; height=flight.clientHeight;
     size=parseFloat(getComputedStyle(dragon).width);
     if (!Number.isFinite(size)) size=clamp(width*.26,150,360);
     if (x===undefined) {
@@ -105,9 +113,17 @@ export function startFlight(root, heroElement, assetURL = name => name) {
     if(rigCanvas.width!==pixelsWide) rigCanvas.width=pixelsWide;
     if(rigCanvas.height!==pixelsHigh) rigCanvas.height=pixelsHigh;
     const rock=perch.getBoundingClientRect();
-    seat={x:rock.left+rock.width*.53,y:rock.top-rock.width*.08,scale:clamp(rock.width*1.18/size,.68,.95)};
+    const seatScale=clamp(rock.width*1.18/size,.68,.95);
+    // The feet in the folded pose sit 9.5% of a body width below its centre.
+    seat={x:rock.left+rock.width*.53, y:phone.matches
+      ? perch.offsetTop + rock.height*.1 - size*seatScale*.095 : rock.top-rock.width*.08,
+      scale:seatScale};
     scrollLimit=Math.max(0,document.documentElement.scrollHeight-height);
-    if (landing) {landing=null;beginLanding();}
+    if (landing) {
+      // Keep progress along the approach when browser chrome or orientation changes.
+      landing.x*=width/oldW; landing.controlX*=width/oldW;
+      landing.y*=height/oldH; landing.controlY*=height/oldH;
+    }
     turn=null; effects.resize(width,height);
     if(drag) positionInHand();
     else if (!active) seatPosition();
@@ -259,6 +275,10 @@ export function startFlight(root, heroElement, assetURL = name => name) {
     const lift=active && !drag && !reduced.matches ? Math.cos(2*phase-.72)*size*.010*wingLoad*(1-rest) : 0;
     const bodyY=y+lift, angle=pitch*yaw+roll*Math.sin(heading);
     moveBody();
+    if (!active && phone.matches && dragon.classList.contains("pose-ready")) {
+      body.style.transform="";
+      return;
+    }
     if(rig && !contextLost) {
       renderDelta+=dt;
       const now=performance.now();
@@ -304,7 +324,7 @@ export function startFlight(root, heroElement, assetURL = name => name) {
       scale += (1-scale)*blend(2.6,dt);
       rest += (0-rest)*blend(4,dt);
       steer(dt);
-      if(lap !== null && lap>=Math.PI && !openingBreathPending && !fireUntil) beginLanding();
+      if(lap !== null && lap>=2*Math.PI && !openingBreathPending && !fireUntil) beginLanding();
     }
     paint(dt);request();
   }
@@ -319,6 +339,7 @@ export function startFlight(root, heroElement, assetURL = name => name) {
     flight.dataset.state="flying";
   }
   function clearInputs() {
+    pendingTouch=null;
     if(drag) {
       const id=drag.id;
       drag=null; vx=vy=0; turn=null;
@@ -337,6 +358,7 @@ export function startFlight(root, heroElement, assetURL = name => name) {
     help.textContent=value?"?":"Dragon help";
     effects.clear();previous=0;showHelp(false);
     if(!value) {
+      preparePerchedPose();
       lap=null;
       cancelAnimationFrame(frame);frame=0;
       if(document.activeElement===dragon || document.activeElement===guideLaunch) land.focus({preventScroll:true});
@@ -345,20 +367,28 @@ export function startFlight(root, heroElement, assetURL = name => name) {
       rest=1;paint(0);
     } else {mountRig();request();}
   }
+  let pendingTouch=null;
   dragon.addEventListener("pointerdown",e=>{
     if(!e.isPrimary || e.button!==0 || drag) return;
+    if (phone.matches && e.pointerType==="touch" && flight.dataset.state!=="flying") {
+      pendingTouch={id:e.pointerId,x:e.clientX,y:e.clientY,time:e.timeStamp};
+      return;
+    }
     e.preventDefault();
+    startDrag(e.pointerId,e.clientX,e.clientY,e.timeStamp);
+  });
+  function startDrag(id,px,py,time) {
     const rect=dragon.getBoundingClientRect();
     engage(); turn=null; vx=vy=0;
     // Anchor against the actual displayed position, including a pickup halfway through a glide.
-    drag={id:e.pointerId,px:e.clientX,py:e.clientY,ox:e.clientX-rect.left-rect.width/2,
-      oy:e.clientY-rect.top-rect.height/2,startX:e.clientX,startY:e.clientY,
-      moved:false,lastMove:e.timeStamp,samples:[{x:e.clientX,y:e.clientY,t:e.timeStamp}]};
+    drag={id,px,py,ox:px-rect.left-rect.width/2,
+      oy:py-rect.top-rect.height/2,startX:px,startY:py,
+      moved:false,lastMove:time,samples:[{x:px,y:py,t:time}]};
     dragon.dataset.pointerFocus="";
     // The window listeners also finish the gesture on browsers that decline capture.
-    try {dragon.setPointerCapture(e.pointerId);} catch { /* The active pointer is still tracked by ID. */ }
+    try {dragon.setPointerCapture(id);} catch { /* The active pointer is still tracked by ID. */ }
     dragon.focus({preventScroll:true});
-  });
+  }
   function samplePointer(e) {
     const dx=e.clientX-drag.px,dy=e.clientY-drag.py;
     if(!dx && !dy) return;
@@ -373,6 +403,14 @@ export function startFlight(root, heroElement, assetURL = name => name) {
     while(samples.length>1 && (samples[0].t<e.timeStamp-110 || samples.length>64)) samples.shift();
   }
   function recordPointer(e) {
+    if (pendingTouch?.id===e.pointerId) {
+      const touch=pendingTouch;
+      const dx=Math.abs(e.clientX-touch.x),dy=Math.abs(e.clientY-touch.y);
+      if (Math.max(dx,dy)<8) return;
+      pendingTouch=null;
+      if (dy>=dx) return;
+      startDrag(touch.id,touch.x,touch.y,touch.time);
+    }
     if(!drag || drag.id!==e.pointerId) return;
     for(const sample of e.getCoalescedEvents?.() ?? []) samplePointer(sample);
     samplePointer(e);
@@ -391,6 +429,14 @@ export function startFlight(root, heroElement, assetURL = name => name) {
     return {x:dx*gain,y:dy*gain};
   }
   function release(e) {
+    if (pendingTouch?.id===e.pointerId) {
+      const touch=pendingTouch;
+      pendingTouch=null;
+      if (e.type==="pointerup" && Math.hypot(e.clientX-touch.x,e.clientY-touch.y)<8) {
+        engage();breatheFire();
+      }
+      return;
+    }
     if(!drag || drag.id!==e.pointerId) return;
     // Capture loss can report (0,0). Only a real pointerup supplies a final placement.
     if(e.type==="pointerup") { recordPointer(e); if(drag.moved) positionInHand(); }
@@ -505,15 +551,21 @@ export function startFlight(root, heroElement, assetURL = name => name) {
   flight.hidden=false;
   resize();
   setActive(active);
-  if(!active) loadAtlas();
+  if(!active && !phone.matches) loadAtlas();
   phone.addEventListener("change",()=>{
     if (phone.matches && active) beginLanding();
+    if (phone.matches && !active) preparePerchedPose();
     resize();
   },events);
   const pageSize = new ResizeObserver(()=>{
     scrollLimit=Math.max(0,document.documentElement.scrollHeight-height);
   });
   pageSize.observe(document.body);
+  // Mobile toolbar changes can resize the fixed overlay without a window resize.
+  const overlaySize = new ResizeObserver(() => {
+    if (flight.clientWidth!==width || flight.clientHeight!==height) resize();
+  });
+  overlaySize.observe(flight);
   window.addEventListener("resize",resize,events);
   window.addEventListener("pagehide",event=>{
     cancelAnimationFrame(frame);frame=0;previous=0;clearInputs();
@@ -525,7 +577,7 @@ export function startFlight(root, heroElement, assetURL = name => name) {
 
   function dispose() {
     if(lifecycle.signal.aborted) return;
-    pageSize.disconnect();lifecycle.abort();
+    pageSize.disconnect();overlaySize.disconnect();lifecycle.abort();
     active=false; clearInputs(); cancelAnimationFrame(frame); effects.clear();
     // Release GPU resources when the host navigates away and removes the overlay.
     rig?.dispose();
