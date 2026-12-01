@@ -59,7 +59,6 @@ function gatherPortrait() {
     root.classList.remove("awaiting-portrait");
     canvas.hidden = true;
     layers.forEach(el=>{ el.style.opacity="1"; el.style.maskImage=""; });
-    startSurfaces().catch(()=>{});
   }
   layers.forEach(el=>el.style.opacity="0");
   root.classList.remove("awaiting-portrait");
@@ -241,6 +240,7 @@ async function startSurfaces() {
 }
 map.addEventListener("planet-renderer-lost",()=>{
   if(disposed) return;
+  map.classList.remove("surfaces-live");
   renderer?.dispose();renderer=null;failed=true;startSurfaces().catch(()=>{});
 });
 function tick(now) {
@@ -267,6 +267,13 @@ motion.addEventListener("change",sync);
 document.addEventListener("visibilitychange",sync);
 new ResizeObserver(measure).observe(map);
 new ResizeObserver(measure).observe(viewport);
+// Start preparing the orbit as its heading approaches. Only draw while the map is visible.
+const approachObserver=new IntersectionObserver(([entry])=>{
+  if(!entry.isIntersecting) return;
+  approachObserver.disconnect();
+  startSurfaces().catch(()=>{});
+});
+approachObserver.observe(document.querySelector(".map-heading"));
 new IntersectionObserver(([entry])=>{
   visible=entry.isIntersecting;
   if(visible) startSurfaces().catch(()=>{});

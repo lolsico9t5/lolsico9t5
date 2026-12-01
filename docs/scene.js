@@ -10,7 +10,7 @@ export function startFlight(root, heroElement, assetURL = name => name) {
   const rigCanvas = root.querySelector("#rig");
   const body = dragon.querySelector(".dragon-body");
   const preview=dragon.querySelector(".flight-preview");
-  let atlasImage=null, atlasReady=false, atlasTile=-1;
+  let atlasFrames=0, requestedFrames=0, atlasTile=-1;
   let wingCycle=0, steerLead=0, lastCourse=Math.PI;
   const fire = root.querySelector("#fire");
   const land = root.querySelector("#land");
@@ -50,12 +50,14 @@ export function startFlight(root, heroElement, assetURL = name => name) {
   }
   function beginLanding() {
     if (landing) return;
+    const introLanding=lap!==null;
     preparePerchedPose();
     openingBreathPending=false;
     lap = null;
     clearInputs();
     turn = null;
-    const duration=clamp(Math.hypot(seat.x-x,seat.y-y)/160,2.8,4.5);
+    const distance=Math.hypot(seat.x-x,seat.y-y);
+    const duration=introLanding ? clamp(distance/185,2.1,3.2) : clamp(distance/160,2.8,4.5);
     restHeading=Math.PI;
     const direction=Math.cos(restHeading);
     landing={x,y,scale,age:0,duration,direction,
@@ -270,7 +272,7 @@ export function startFlight(root, heroElement, assetURL = name => name) {
       ? smooth(.055,.32,pace)*(1-smooth(.06,.52,climb))*(1-smooth(.15,.6,Math.abs(roll))) : 0;
     const targetLoad=.85+.22*climb+.12*Math.abs(bank)-.73*glide;
     wingLoad+=(targetLoad-wingLoad)*blend(2.8,dt);
-    if(active && (rig || atlasReady)) wingCycle=(wingCycle+dt*(.88+.34*wingLoad)/1.39)%1;
+    if(active) wingCycle=(wingCycle+dt*(.88+.34*wingLoad)/1.39)%1;
     phase=wingCycle*Math.PI;
     const lift=active && !drag && !reduced.matches ? Math.cos(2*phase-.72)*size*.010*wingLoad*(1-rest) : 0;
     const bodyY=y+lift, angle=pitch*yaw+roll*Math.sin(heading);
@@ -291,28 +293,30 @@ export function startFlight(root, heroElement, assetURL = name => name) {
       return;
     }
     body.style.transform='translateY('+lift+'px) rotate('+angle+'rad)';
-    const row=atlasReady ? (Math.round(heading*8/Math.PI)%16+16)%16 : 8;
-    const col=atlasReady ? Math.floor(wingCycle*16)%16 : 0;
-    const tile=row*16+col;
-    if(atlasReady && tile!==atlasTile) {
-      preview.style.backgroundPosition=(col*100/15)+"% "+(row*100/15)+"%";
-      atlasTile=tile;
+    let mouth=mouthFrames[8][0];
+    if(atlasFrames) {
+      const row=(Math.round(heading*atlasFrames/(2*Math.PI))%atlasFrames+atlasFrames)%atlasFrames;
+      const col=Math.floor(wingCycle*atlasFrames);
+      const tile=row*atlasFrames+col;
+      if(tile!==atlasTile) {
+        preview.style.backgroundPosition=(col*100/(atlasFrames-1))+"% "+(row*100/(atlasFrames-1))+"%";
+        atlasTile=tile;
+      }
+      const stride=16/atlasFrames;
+      mouth=mouthFrames[row*stride][col*stride];
     }
-    const [mx,my,dx,dy]=mouthFrames[row][col];
+    const [mx,my,dx,dy]=mouth;
     const c=Math.cos(angle),s=Math.sin(angle);
-    const mouth={x:x+size*(mx*c-my*s),y:bodyY+size*(mx*s+my*c),dx:dx*c-dy*s,dy:dx*s+dy*c};
-    effects.draw(dt,mouth,size,active ? heat : 0);
+    const nozzle={x:x+size*(mx*c-my*s),y:bodyY+size*(mx*s+my*c),dx:dx*c-dy*s,dy:dx*s+dy*c};
+    effects.draw(dt,nozzle,size,active ? heat : 0);
   }
   function tick(now) {
     frame=0;
     if(lastPreference!==reduced.matches) applyMotionPreference();
     if(!active || document.hidden) return;
-    // Keep the starting pose steady while the model and its shaders are prepared.
-    if(!rig && !atlasReady && !drag && !keys.size && !fireUntil) {previous=0;request();return;}
     const dt=previous ? Math.min((now-previous)/1000,.05) : 1/60;
     previous=now;
-    // Share the flight clock; wait for the visible dragon before its one welcome breath.
-    if(openingBreathPending && (rig || atlasReady || !loading)) {
+    if(openingBreathPending) {
       openingAge+=dt;
       if(openingAge>=1.1) breatheFire();
     }
@@ -324,7 +328,7 @@ export function startFlight(root, heroElement, assetURL = name => name) {
       scale += (1-scale)*blend(2.6,dt);
       rest += (0-rest)*blend(4,dt);
       steer(dt);
-      if(lap !== null && lap>=2*Math.PI && !openingBreathPending && !fireUntil) beginLanding();
+      if(lap !== null && lap>=Math.PI) beginLanding();
     }
     paint(dt);request();
   }
@@ -506,17 +510,19 @@ export function startFlight(root, heroElement, assetURL = name => name) {
     dragon.classList.remove("rigged");
     loadAtlas();
   }
-  function loadAtlas() {
-    if(atlasImage || lifecycle.signal.aborted) return;
-    atlasImage=new Image();
-    atlasImage.src=assetURL("dragon-flight-atlas.webp");
-    atlasImage.decode().then(()=>{
-      if(lifecycle.signal.aborted) return;
-      preview.style.backgroundImage='url("'+atlasImage.src+'")';
-      atlasReady=true;
+  function loadAtlas(frames=16) {
+    if(requestedFrames>=frames || lifecycle.signal.aborted) return;
+    requestedFrames=frames;
+    const sheet=new Image();
+    sheet.src=assetURL(frames===8 ? "dragon-intro.webp" : "dragon-flight-atlas.webp");
+    sheet.decode().then(()=>{
+      if(lifecycle.signal.aborted || atlasFrames>frames) return;
+      preview.style.backgroundImage='url("'+sheet.src+'")';
+      preview.style.backgroundSize=(frames*100)+"% "+(frames*100)+"%";
+      atlasFrames=frames;atlasTile=-1;
       dragon.classList.add("atlas-ready");
-      paint(0);
-    }).catch(()=>{atlasImage=null;});
+      if(!rig || contextLost) paint(0);
+    }).catch(()=>{if(requestedFrames===frames) requestedFrames=atlasFrames;});
   }
   async function mountRig() {
     if(loading || lifecycle.signal.aborted || !active) return;
@@ -537,7 +543,7 @@ export function startFlight(root, heroElement, assetURL = name => name) {
           phone.matches, lifecycle.signal, assetURL("flight-dragon.e96fb417.gzip.bin"));
         if(lifecycle.signal.aborted) {model.dispose();return;}
         rig=model;
-        previous=0;renderDelta=0;lastRender=0;
+        renderDelta=0;lastRender=0;
       }
       if(!contextLost) dragon.classList.add("rigged");
     } catch {
@@ -549,6 +555,7 @@ export function startFlight(root, heroElement, assetURL = name => name) {
     contextLost=false;mountRig();
   },events);
   flight.hidden=false;
+  if(active) loadAtlas(8);
   resize();
   setActive(active);
   if(!active && !phone.matches) loadAtlas();

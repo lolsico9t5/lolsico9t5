@@ -118,6 +118,11 @@ body:has(#flight:not([hidden]) #creature:not([hidden])) .resting-dragon {display
   width: var(--extent,100%); height: var(--extent,100%); pointer-events: none;
 }
 .world[href="#certificates"] .globe {--extent: 225%}
+.orbit-map:not(.surfaces-live) :is(.globe,.sun)::before {
+  content: ""; position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%);
+  width: var(--extent,100%); aspect-ratio: 1; pointer-events: none;
+  background: url("orbit-first-frame.webp") var(--tile-x) var(--tile-y) / 500% 200% no-repeat;
+}
 
 .world-name {
   position: absolute; top: calc(50% + var(--body-size) / 2 + 4px);
