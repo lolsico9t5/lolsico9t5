@@ -172,6 +172,7 @@ const map=document.querySelector(".orbit-map");
 const viewport=map.parentElement;
 const worlds=[...map.querySelectorAll(".world")];
 const hosts=[...worlds.map(world=>world.querySelector(".globe")),map.querySelector(".sun")];
+const surfaceIndices=hosts.map(host=>Number((host.closest(".world") || host).dataset.surface));
 const motion=matchMedia("(prefers-reduced-motion: reduce)");
 const small=matchMedia("(max-width: 650px)");
 const radii=worlds.map(world=>Number(world.style.getPropertyValue("--radius")));
@@ -188,8 +189,8 @@ function bodies() {
     const dx=rx*radii[i]*(Math.cos(angle)-Math.cos(angles[i]));
     const dy=ry*radii[i]*(Math.sin(angle)-Math.sin(angles[i]));
     world.style.transform=`translate3d(${dx}px,${dy}px,0)`;
-    return {x,y,size:sizes[i],angle};
-  }),{x:width/2,y:height/2,size:sizes[9],angle:0}];
+    return {x,y,size:sizes[i],angle,surface:surfaceIndices[i]};
+  }),{x:width/2,y:height/2,size:sizes[worlds.length],angle:0,surface:surfaceIndices[worlds.length]}];
 }
 function paint() {
   const positions=bodies();
@@ -219,7 +220,7 @@ async function startSurfaces() {
   loading=true;
   try {
     if(failed) throw new Error("Use the static surface fallback");
-    const {createPlanetRenderer}=await import("./planet-renderer.js?v=2");
+    const {createPlanetRenderer}=await import("./planet-renderer.js?v=3");
     if(disposed) return;
     renderer=await createPlanetRenderer(map);
     if(disposed) {renderer.dispose();renderer=null;return;}
@@ -229,12 +230,12 @@ async function startSurfaces() {
     renderer?.dispose();renderer=null;
     if(disposed) return;
     // Keep the same texture maps when the GPU is unavailable.
-    const {loadSurfaces}=await import("./planet-surfaces.js?v=6");
+    const {loadSurfaces}=await import("./planet-surfaces.js?v=7");
     const canvases=hosts.map(host=>{
       const canvas=document.createElement("canvas");host.append(canvas);return canvas;
     });
-    staticSurfaces=await loadSurfaces(canvases,small.matches);
-    staticSurfaces.forEach((draw,i)=>draw(0,i<9?angles[i]:0));
+    staticSurfaces=await loadSurfaces(canvases,small.matches,surfaceIndices);
+    staticSurfaces.forEach((draw,i)=>draw(0,i<worlds.length?angles[i]:0));
     map.classList.add("surfaces-live");
   } finally {loading=false;sync();}
 }

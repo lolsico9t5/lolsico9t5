@@ -133,7 +133,7 @@ function cloudFeature(atlas, index, longitude, latitude, span, depth, pigment, s
   }
 }
 
-export async function loadSurfaces(canvases, compact) {
+export async function loadSurfaces(canvases, compact, surfaceIndices) {
   const response = await fetch(new URL("surfaces.webp?v=2", import.meta.url));
   if (!response.ok) throw new Error("Planet textures unavailable");
   const image = await createImageBitmap(await response.blob());
@@ -149,5 +149,5 @@ export async function loadSurfaces(canvases, compact) {
   cloudFeature(atlas,7,24,-22,17,7,[21,44,103],.85);
   cloudFeature(atlas,7,35,-30,16,2.6,[215,230,248],.85);
   cloudFeature(atlas,7,198,27,22,3,[177,203,247],.67);
-  return canvases.map((canvas,i)=>surface(canvas,i,atlas,compact));
+  return canvases.map((canvas,i)=>surface(canvas,surfaceIndices[i],atlas,compact));
 }

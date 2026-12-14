@@ -117,7 +117,6 @@ body:has(#flight:not([hidden]) #creature:not([hidden])) .resting-dragon {display
   position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%);
   width: var(--extent,100%); height: var(--extent,100%); pointer-events: none;
 }
-.world[href="#certificates"] .globe {--extent: 225%}
 .orbit-map:not(.surfaces-live) :is(.globe,.sun)::before {
   content: ""; position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%);
   width: var(--extent,100%); aspect-ratio: 1; pointer-events: none;
@@ -135,20 +134,6 @@ body:has(#flight:not([hidden]) #creature:not([hidden])) .resting-dragon {display
   html {scroll-behavior: smooth}
   .world, .globe {transition: color .22s, filter .28s}
   .profile h2:target {animation: section-arrival 1.7s ease-out}
-  .cert-viewer {
-    opacity: 0; scale: .975;
-    transition: opacity .22s ease-out, scale .26s ease-out, overlay .26s allow-discrete, display .26s allow-discrete;
-  }
-  .cert-viewer[open] {opacity: 1; scale: 1}
-  .cert-viewer::backdrop {
-    opacity: 0;
-    transition: opacity .22s ease-out, overlay .22s allow-discrete, display .22s allow-discrete;
-  }
-  .cert-viewer[open]::backdrop {opacity: 1}
-  @starting-style {
-    .cert-viewer[open] {opacity: 0; scale: .975}
-    .cert-viewer[open]::backdrop {opacity: 0}
-  }
   #creature :is(#texture,.flight-preview,#rig) {transition: opacity .24s ease-in-out}
   #creature .flight-preview, #creature #rig {display: block; opacity: 0}
   #creature.atlas-ready .flight-preview, #creature.rigged #rig {opacity: 1}

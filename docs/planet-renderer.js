@@ -114,7 +114,8 @@ export async function createPlanetRenderer(map) {
   function draw(seconds,bodies) {
     gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT);
     gl.uniform1f(uniforms.seconds,seconds);
-    bodies.forEach((body,i)=>{
+    bodies.forEach(body=>{
+      const i=body.surface;
       const extent=i===3 ? 2.25 : 1;
       const size=body.size*extent;
       const pixels=Math.round(size*ratio);
