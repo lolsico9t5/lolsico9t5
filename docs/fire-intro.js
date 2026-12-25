@@ -1,5 +1,6 @@
 // The dragon's opening breath forges the name and portrait. This file only reads
 // the dragon's position. Its flight is controlled entirely by scene.js.
+import {light} from "./quality.js?v=1";
 const still = matchMedia("(prefers-reduced-motion: reduce)");
 const root = document.documentElement;
 const hero = document.querySelector(".arrival");
@@ -9,7 +10,7 @@ const canvas = hero.querySelector(".gathering");
 const dragon = document.querySelector("#creature");
 const breath = document.querySelector("#fire");
 const layers = [image, ...lines];
-const SPREAD = 1.15, COOL = .95, FADE = .25;
+const SPREAD = 2.3, COOL = 1.9, FADE = .45;
 
 const quad = `attribute vec2 a; void main(){ gl_Position = vec4(a,0.,1.); }`;
 const noiseCode = `
@@ -37,15 +38,18 @@ float burned(vec2 p){
 }
 void main(){
   vec2 p=vec2(gl_FragCoord.x,size.y*ratio-gl_FragCoord.y)/ratio;
+  // Open sky away from the name and picture costs nothing.
+  float close=texture2D(soft,p/size).a+texture2D(soft,(p+vec2(0.,26.))/size).a+texture2D(soft,(p+vec2(0.,54.))/size).a;
   float age=burned(p);
-  float heat=age<0.?0.:exp(-age*3.5);
+  if(close<.004||age<-1.2){ gl_FragColor=vec4(0.); return; }
+  float heat=age<0.?0.:exp(-age*1.75);
   float wave=fbm(p/26.+vec2(0.,time*3.4));
   float wide=fbm(p/62.+vec2(4.,time*1.7));
   // Hot metal ripples, then sets into the exact final lettering.
   vec2 melt=(vec2(wave,wide)-.5)*heat*vec2(16.,24.);
   vec4 ink=texture2D(art,(p+melt)/size);
   bool face=p.x>photo.x&&p.y>photo.y&&p.x<photo.x+photo.z&&p.y<photo.y+photo.w;
-  float show=smoothstep(-.02,.04,age);
+  float show=smoothstep(-.03,.07,age);
   vec3 base=ink.a>.001?ink.rgb/ink.a:vec3(0.);
   vec3 hot;
   float mixHeat;
@@ -65,13 +69,13 @@ void main(){
     float k=(float(i)+jitter)*.72+.2;
     vec2 q=p+vec2((wave-.5)*k*9.,k*(5.+wide*7.));
     float young=burned(q);
-    lick+=texture2D(art,q/size).a*(young<0.?0.:exp(-young*5.6))*(1.-k/6.5)*.27;
+    lick+=texture2D(art,q/size).a*(young<0.?0.:exp(-young*3.2))*(1.-k/6.5)*.27;
   }
   lick*=smoothstep(.28,.72,wave+.12);
   if(face) lick*=.28;
   float halo=texture2D(soft,p/size).a*heat*(face?.12:.55);
   // A thin bright rim follows the front across the picture.
-  float rim=exp(-abs(age-.02)*24.)*ink.a*(.6+wave);
+  float rim=exp(-abs(age-.03)*13.)*ink.a*(.6+wave);
   vec3 glow=flame(clamp(lick*.9+.12,0.,1.))*lick+vec3(1.,.36,.08)*halo+vec3(1.,.72,.32)*rim;
   result.rgb+=glow;
   result.a=clamp(result.a+max(glow.r,0.)*.35,0.,1.);
@@ -158,8 +162,20 @@ function build(gl, vertex, fragment) {
   }
   gl.bindAttribLocation(program,0,"a");
   gl.linkProgram(program);
-  if (!gl.getProgramParameter(program,gl.LINK_STATUS)) throw new Error("Intro shader unavailable");
-  return {program, at:name => gl.getUniformLocation(program,name)};
+  // The driver finishes this in the background. Asking for the result early would freeze the page.
+  const background = gl.getExtension("KHR_parallel_shader_compile"), places = new Map();
+  let linked = false;
+  return {program,
+    ready() {
+      if (linked) return true;
+      if (background && !gl.getProgramParameter(program,background.COMPLETION_STATUS_KHR)) return false;
+      if (!gl.getProgramParameter(program,gl.LINK_STATUS)) throw new Error("Fire shader unavailable");
+      return linked = true;
+    },
+    at(name) {
+      if (!places.has(name)) places.set(name,gl.getUniformLocation(program,name));
+      return places.get(name);
+    }};
 }
 
 // Smooth noise is read from a small random tile, which keeps the fire light to draw.
@@ -171,6 +187,24 @@ function grainTile(gl) {
   gl.texImage2D(gl.TEXTURE_2D,0,gl.LUMINANCE,256,256,0,gl.LUMINANCE,gl.UNSIGNED_BYTE,tile);
   for (const key of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D,key,gl.LINEAR);
   return texture;
+}
+
+// Picks a drawing resolution the computer can keep up with.
+function pacer(gl, width, height) {
+  let ratio = light ? .6 : Math.min(devicePixelRatio,1.5), slow = 0, frames = 0;
+  function apply() {
+    canvas.width = Math.round(width*ratio); canvas.height = Math.round(height*ratio);
+    gl.viewport(0,0,canvas.width,canvas.height);
+  }
+  apply();
+  return {get ratio() { return ratio; }, apply,
+    note(seconds) {
+      frames++;
+      if (seconds > .03) slow++;
+      if (frames < 12) return;
+      if (slow > 6 && ratio > .4) { ratio = Math.max(.4,ratio*.65); apply(); }
+      slow = frames = 0;
+    }};
 }
 
 function writeLine(pen, line, area) {
@@ -211,12 +245,10 @@ function forgeIntro() {
     if (!gl) { reveal(); return; }
     layers.forEach(el => { el.style.opacity = "0"; });
     root.classList.remove("awaiting-portrait");
-    const ratio = Math.min(devicePixelRatio,1.5);
-    canvas.width = Math.round(width*ratio); canvas.height = Math.round(height*ratio);
-    gl.viewport(0,0,canvas.width,canvas.height);
+    const pace = pacer(gl,width,height), detail = light ? 1 : Math.min(devicePixelRatio,1.5);
 
     const art = document.createElement("canvas"), soft = document.createElement("canvas");
-    art.width = canvas.width; art.height = canvas.height;
+    art.width = Math.round(width*detail); art.height = Math.round(height*detail);
     soft.width = Math.ceil(width/14); soft.height = Math.ceil(height/14);
     const box = image.getBoundingClientRect();
     const photo = {x:box.left-area.left,y:box.top-area.top,w:box.width,h:box.height};
@@ -231,7 +263,7 @@ function forgeIntro() {
       });
     }
     const pen = art.getContext("2d");
-    pen.scale(ratio,ratio);
+    pen.scale(detail,detail);
     lines.forEach(line => writeLine(pen,line,area));
     let photoReady = false;
     image.decode().then(() => {
@@ -256,7 +288,7 @@ function forgeIntro() {
     const embers = Array.from({length:width<651?90:190},(_,i) => {
       const place = places[i%places.length];
       return {x:place.x+Math.random()*place.w,y:place.y+Math.random()*place.h,seed:Math.random(),
-        vx:(Math.random()-.35)*70,vy:-40-Math.random()*130,life:.5+Math.random()*.9,r:2.5+Math.random()*5};
+        vx:(Math.random()-.35)*70,vy:-40-Math.random()*130,life:.7+Math.random()*1.3,r:2.5+Math.random()*5};
     });
     const points = new Float32Array(embers.length*4);
     let origin, reach = 1, waited = 0, time = 0, previous = 0;
@@ -272,16 +304,20 @@ function forgeIntro() {
     }
     function draw(now) {
       frame = requestAnimationFrame(draw);
-      const dt = previous ? Math.min((now-previous)/1000,.05) : 0;
+      // Keep real time on slow computers, so the intro never runs in slow motion.
+      const dt = previous ? Math.min((now-previous)/1000,.25) : 0;
       previous = now;
       if (still.matches) { finish(); return; }
       if (!origin) {
         waited += dt;
-        // Start as the dragon draws its breath; never leave the page waiting for it.
-        if ((photoReady && (breath?.disabled || waited > .45)) || waited > 1.6) ignite();
+        if (!main.ready() || !sparks.ready()) return;
+        // Light up with the real breath; never leave the page waiting for it.
+        if ((breath?.disabled && photoReady && waited > .3) || waited > 2.4) ignite();
         return;
       }
       time += dt;
+      pace.note(dt);
+      const ratio = pace.ratio;
       const end = SPREAD*1.21+COOL;
       if (time >= end+FADE) { finish(); return; }
       if (time >= end) layers.forEach(el => { el.style.opacity = ""; });
@@ -315,7 +351,7 @@ function forgeIntro() {
 
 // Touching the portrait or name sets it alight from that point. Each part then
 // joins back together in the order it burned.
-const CELL = 10, WAVE = .45, HOLD = .32, RISE = .15, MEND = 1.1;
+const CELL = 10, WAVE = .7, HOLD = .5, RISE = .2, MEND = 1.7;
 function hoverFire() {
   if (still.matches) return;
   const gl = canvas.getContext("webgl",{alpha:true,premultipliedAlpha:true,antialias:false});
@@ -335,7 +371,7 @@ function hoverFire() {
       [gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D,key,value);
   });
   const targets = [{busy:0,inside:false},{busy:0,inside:false}];
-  let ratio, width, height, cols, rows, level, fuel, delay, bytes, embers = [];
+  let pace, width, height, cols, rows, level, fuel, delay, bytes, embers = [], drawn = "";
   let frame = 0, previous = 0, time = 0, active = false, dead = false, lastPoint;
 
   // Boxes are relative to the landing section: the portrait, then the whole name.
@@ -350,10 +386,13 @@ function hoverFire() {
   function prepare() {
     const {area,places} = boxes();
     width = area.width; height = area.height;
-    ratio = Math.min(devicePixelRatio,1.5);
-    canvas.width = art.width = Math.round(width*ratio);
-    canvas.height = art.height = Math.round(height*ratio);
-    gl.viewport(0,0,canvas.width,canvas.height);
+    // The artwork is kept between touches and redrawn only if the layout changed.
+    const layout = JSON.stringify([width,height,places,image.currentSrc,devicePixelRatio]);
+    if (layout === drawn) return;
+    drawn = layout;
+    pace = pacer(gl,width,height);
+    const ratio = light ? 1 : Math.min(devicePixelRatio,1.5);
+    art.width = Math.round(width*ratio); art.height = Math.round(height*ratio);
     pen.setTransform(ratio,0,0,ratio,0,0);
     pen.imageSmoothingQuality = "high";
     const [photo] = places;
@@ -374,14 +413,14 @@ function hoverFire() {
   }
   function wake() {
     if (active) return true;
-    if (!image.complete || !image.naturalWidth) return false;
+    if (!image.complete || !image.naturalWidth || !main.ready() || !sparks.ready()) return false;
     prepare();
     active = true; previous = 0;
     frame = requestAnimationFrame(draw);
     return true;
   }
   function ignite(target,box,x,y) {
-    if (!wake()) return;
+    if (!wake()) return false;
     const far = Math.max(...[box.x,box.x+box.w].flatMap(cx => [box.y,box.y+box.h].map(cy => Math.hypot(cx-x,cy-y))));
     cells(box,(i,cx,cy) => { delay[i] = Math.hypot(cx-x,cy-y)/far*WAVE; });
     target.busy = WAVE+HOLD+MEND;
@@ -391,8 +430,9 @@ function hoverFire() {
       const ex = box.x+Math.random()*box.w, ey = box.y+Math.random()*box.h, angle = Math.random()*6.28;
       const throwing = 30+Math.random()*110;
       embers.push({x:ex,y:ey,dx:Math.cos(angle)*throwing,dy:Math.sin(angle)*throwing*.6-50-Math.random()*60,
-        age:-Math.hypot(ex-x,ey-y)/far*WAVE-Math.random()*.2,life:1+Math.random()*.5,seed:Math.random(),r:2.5+Math.random()*4.5});
+        age:-Math.hypot(ex-x,ey-y)/far*WAVE-Math.random()*.3,life:1.5+Math.random()*.7,seed:Math.random(),r:2.5+Math.random()*4.5});
     }
+    return true;
   }
   // Moving around on something already formed leaves a short burning trail.
   function stir(box,x,y) {
@@ -418,7 +458,8 @@ function hoverFire() {
       const box = places[i];
       const inside = x>=box.x && x<=box.x+box.w && y>=box.y && y<=box.y+box.h;
       if (inside && target.busy<=0) {
-        if (tapped || !target.inside) ignite(target,box,x,y);
+        // Not ready yet: treat the next movement as the first touch.
+        if (tapped || !target.inside) { if (!ignite(target,box,x,y)) return; }
         else if (travelled > 2) stir(box,x,y);
       }
       target.inside = inside && !tapped;
@@ -434,7 +475,9 @@ function hoverFire() {
   }
   function draw(now) {
     frame = requestAnimationFrame(draw);
-    const dt = previous ? Math.min((now-previous)/1000,.05) : 1/60;
+    const dt = previous ? Math.min((now-previous)/1000,.15) : 1/60;
+    if (previous) pace.note(dt);
+    const ratio = pace.ratio;
     previous = now; time = (time+dt)%600;
     let burning = false;
     for (let i=0;i<level.length;i++) {
@@ -490,6 +533,14 @@ function hoverFire() {
   canvas.addEventListener("webglcontextlost",() => { dead = true; rest(); },{once:true});
   // Phone toolbars change only the height, which does not move the artwork.
   addEventListener("resize",() => { if (active && Math.abs(hero.clientWidth-width) > 1) rest(); });
+  // Finish preparing between other work, so the first touch lights straight away.
+  (function settle() {
+    if (dead || active) return;
+    try {
+      if (!main.ready() || !sparks.ready() || !image.complete) setTimeout(settle,60);
+      else if (image.naturalWidth) (window.requestIdleCallback ?? setTimeout)(() => { if (!dead && !active) prepare(); });
+    } catch { dead = true; }
+  })();
   addEventListener("pointermove",touch,{passive:true});
   addEventListener("pointerdown",touch,{passive:true});
 }

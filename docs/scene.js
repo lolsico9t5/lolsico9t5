@@ -1,6 +1,7 @@
 import { mouthFrames } from "./flight-mouth.js";
 import { planEdgeTurn, advanceEdgeTurn } from "./flight-turn.js";
 import { createBreath } from "./fire.js?v=4";
+import { light } from "./quality.js?v=1";
 
 export function startFlight(root, heroElement, assetURL = name => name) {
   const lifecycle = new AbortController();
@@ -526,6 +527,8 @@ export function startFlight(root, heroElement, assetURL = name => name) {
   }
   async function mountRig() {
     if(loading || lifecycle.signal.aborted || !active) return;
+    // The drawn sprite follows the same flight when there is no graphics chip.
+    if(light) {loadAtlas();return;}
     loading=true;
     try {
       if(!rig) {

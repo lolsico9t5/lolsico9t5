@@ -96,3 +96,4 @@ a:hover { color: #e4d8ff; }
   .profile td, .profile th { padding: 5px 8px; }
   .back { padding-bottom: 148px; }
 }
+.light-graphics #deep-sky::before, .light-graphics #deep-sky::after { animation: none; }
