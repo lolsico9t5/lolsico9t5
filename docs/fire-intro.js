@@ -28,9 +28,11 @@ const forge = `
 precision highp float;
 uniform sampler2D art, soft;
 uniform vec2 size, origin;
-uniform vec4 photo;
+uniform vec4 photo, words;
 uniform float ratio, reach, time, spread, fade;
 ${noiseCode}
+// Room around the artwork for ripples, glow and rising flames.
+bool around(vec2 p, vec4 box){ return p.x>box.x-48.&&p.y>box.y-84.&&p.x<box.x+box.z+48.&&p.y<box.y+box.w+48.; }
 // Seconds since the fire front reached this point.
 float burned(vec2 p){
   float d=length((p-origin)*vec2(1.,1.15))/reach;
@@ -39,9 +41,8 @@ float burned(vec2 p){
 void main(){
   vec2 p=vec2(gl_FragCoord.x,size.y*ratio-gl_FragCoord.y)/ratio;
   // Open sky away from the name and picture costs nothing.
-  float close=texture2D(soft,p/size).a+texture2D(soft,(p+vec2(0.,26.))/size).a+texture2D(soft,(p+vec2(0.,54.))/size).a;
   float age=burned(p);
-  if(close<.004||age<-1.2){ gl_FragColor=vec4(0.); return; }
+  if(age<-1.2||(!around(p,words)&&!around(p,photo))){ gl_FragColor=vec4(0.); return; }
   float heat=age<0.?0.:exp(-age*1.75);
   float wave=fbm(p/26.+vec2(0.,time*3.4));
   float wide=fbm(p/62.+vec2(4.,time*1.7));
@@ -285,6 +286,10 @@ function forgeIntro() {
 
     const places = [photo,...lines.map(line => { const r = line.getBoundingClientRect();
       return {x:r.left-area.left,y:r.top-area.top+r.height*.25,w:r.width,h:r.height*.5}; })];
+    const edges = lines.map(line => line.getBoundingClientRect());
+    const words = {x:Math.min(...edges.map(r => r.left))-area.left,y:Math.min(...edges.map(r => r.top))-area.top};
+    words.w = Math.max(...edges.map(r => r.right))-area.left-words.x;
+    words.h = Math.max(...edges.map(r => r.bottom))-area.top-words.y;
     const embers = Array.from({length:width<651?90:190},(_,i) => {
       const place = places[i%places.length];
       return {x:place.x+Math.random()*place.w,y:place.y+Math.random()*place.h,seed:Math.random(),
@@ -327,6 +332,7 @@ function forgeIntro() {
       gl.uniform1i(main.at("art"),0); gl.uniform1i(main.at("soft"),1); gl.uniform1i(main.at("grain"),2);
       gl.uniform2f(main.at("size"),width,height); gl.uniform2f(main.at("origin"),origin.x,origin.y);
       gl.uniform4f(main.at("photo"),photo.x,photo.y,photo.w,photo.h);
+      gl.uniform4f(main.at("words"),words.x,words.y,words.w,words.h);
       gl.uniform1f(main.at("ratio"),ratio); gl.uniform1f(main.at("reach"),reach);
       gl.uniform1f(main.at("time"),time); gl.uniform1f(main.at("spread"),SPREAD);
       gl.uniform1f(main.at("fade"),Math.min(1,(end+FADE-time)/FADE));
