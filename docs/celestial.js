@@ -1,3 +1,4 @@
+import {light} from "./quality.js?v=1";
 const map=document.querySelector(".orbit-map");
 const viewport=map.parentElement;
 const worlds=[...map.querySelectorAll(".world")];
@@ -49,8 +50,8 @@ async function startSurfaces() {
   if(disposed || loading || renderer || staticSurfaces) return;
   loading=true;
   try {
-    if(failed) throw new Error("Use the static surface fallback");
-    const {createPlanetRenderer}=await import("./planet-renderer.js?v=3");
+    if(failed || light) throw new Error("Use the static surface fallback");
+    const {createPlanetRenderer}=await import("./planet-renderer.js?v=4");
     if(disposed) return;
     renderer=await createPlanetRenderer(map);
     if(disposed) {renderer.dispose();renderer=null;return;}
@@ -105,6 +106,10 @@ const approachObserver=new IntersectionObserver(([entry])=>{
   startSurfaces().catch(()=>{});
 });
 approachObserver.observe(document.querySelector(".map-heading"));
+// Get the planets ready while the visitor is still reading the first screen.
+if(!navigator.connection?.saveData) setTimeout(()=>{
+  (window.requestIdleCallback ?? setTimeout)(()=>{startSurfaces().catch(()=>{});});
+},7500);
 new IntersectionObserver(([entry])=>{
   visible=entry.isIntersecting;
   if(visible) startSurfaces().catch(()=>{});

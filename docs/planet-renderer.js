@@ -73,12 +73,16 @@ export async function createPlanetRenderer(map) {
   function compile(type,source) {
     const shader=gl.createShader(type);
     gl.shaderSource(shader,source); gl.compileShader(shader);
-    if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader));
     return shader;
   }
   const program=gl.createProgram();
   const vs=compile(gl.VERTEX_SHADER,vertex), fs=compile(gl.FRAGMENT_SHADER,fragment);
   gl.attachShader(program,vs); gl.attachShader(program,fs); gl.linkProgram(program);
+  // Let the driver finish in the background instead of freezing the scroll.
+  const background=gl.getExtension("KHR_parallel_shader_compile");
+  while(background && !gl.isContextLost() && !gl.getProgramParameter(program,background.COMPLETION_STATUS_KHR)) {
+    await new Promise(resolve=>setTimeout(resolve,20));
+  }
   gl.deleteShader(vs); gl.deleteShader(fs);
   if(!gl.getProgramParameter(program,gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
   gl.useProgram(program);
@@ -91,13 +95,16 @@ export async function createPlanetRenderer(map) {
   const image=new Image();
   image.src=new URL("surfaces.webp?v=2",import.meta.url).href;
   await image.decode();
+  const picture=typeof createImageBitmap==="function"
+    ? await createImageBitmap(image,{premultiplyAlpha:"none"}).catch(()=>image) : image;
   const texture=gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D,texture);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
-  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,picture);
+  picture.close?.();
   gl.uniform1i(uniforms.atlas,0);
   gl.uniform1f(uniforms.atlasHeight,image.height);
   map.prepend(canvas);
