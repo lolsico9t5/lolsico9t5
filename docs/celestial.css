@@ -61,15 +61,35 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .awaiting-portrait .portrait, .awaiting-portrait .identity h1 > * {opacity: 0}
-  .identity p {animation: arrive-name 1s ease-out 1.25s both}
-  .portrait-frame::before, .portrait-frame::after {animation: trace-frame 1.2s ease-out 1.5s both}
+  .identity p {animation: arrive-name 1s ease-out 3.6s both}
+  .portrait-frame {animation: frame-shadow 1.2s ease-out 3s both}
+  .portrait-frame::before, .portrait-frame::after {animation: trace-frame 1.2s ease-out 3s both}
 }
 @keyframes arrive-name {
   from {opacity: 0; transform: translate(-.2em,.22em); filter: blur(8px)}
   55% {opacity: .84}
   to {opacity: 1; transform: translate(0); filter: blur(0)}
 }
+@keyframes frame-shadow {from {box-shadow: 0 0 0 #05091400, 0 0 0 #aaa0ff00}}
 @keyframes trace-frame {from {opacity: 0; scale: 1.05} to {opacity: 1; scale: 1}}
+/* Light cast by the dragon as it flies past. Positions come from fire-intro.js. */
+.firelight {
+  position: absolute; inset: 0; border-radius: 3px; pointer-events: none; mix-blend-mode: soft-light;
+  opacity: calc(var(--fire-heat,0) * .95);
+  background: radial-gradient(circle clamp(150px,24vw,330px) at var(--fire-x,-999px) var(--fire-y,-999px),#ffcf8a,#ff8a3d88 45%,transparent);
+}
+.rekindling .firelight {visibility: hidden}
+@supports ((background-clip: text) or (-webkit-background-clip: text)) and (color: color-mix(in srgb, red 50%, blue)) {
+  @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+    .identity .name-ink {
+      -webkit-text-fill-color: transparent;
+      background: radial-gradient(circle clamp(170px,27vw,390px) at var(--fire-x,-999px) var(--fire-y,-999px),
+        color-mix(in srgb,#ffc36b calc(var(--fire-heat,0) * 100%),currentColor),
+        color-mix(in srgb,#ff8d45 calc(var(--fire-heat,0) * 85%),currentColor) 48%,currentColor);
+      -webkit-background-clip: text; background-clip: text;
+    }
+  }
+}
 .gathering {position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none}
 .resting-dragon {position: absolute; right: 6%; top: 8%; width: clamp(90px,19vw,270px); pointer-events: none}
 body:has(#flight:not([hidden]) #creature:not([hidden])) .resting-dragon {display: none}
