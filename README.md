@@ -35,6 +35,21 @@ Won **first place at EUREKA! 2026** (E-Cell, IIT Bombay) and focuses on software
 
 ## <picture><img src="assets/icons/projects.svg" width="36" height="28" align="texttop" alt=""></picture>Featured projects
 
+### <a href="https://log95.1step4ward.workers.dev/">Log95<picture><img src="assets/links/open-project.svg" width="27" height="20" alt="" align="absmiddle"></picture></a>
+
+<a href="https://log95.1step4ward.workers.dev/">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="assets/still/log95-journal.webp">
+    <img src="assets/log95-journal.svg" width="100%" alt="Tasks, water, workouts, meals and mood orbit the Log95 journal as its activity calendar fills in.">
+  </picture>
+</a>
+
+`React`, `Next.js`, `Cloudflare Workers`, `D1`, `MediaPipe`
+
+A daily journal that keeps **tasks, habits, workouts, meals, water, steps, and mood in one place** and turns each day into a progress calendar. It **suggests foods from a photo on your device** and looks up nutrition in USDA data. Sign in with Google to open the same journal on phone and desktop.
+
+<a href="https://log95.1step4ward.workers.dev/"><picture><img src="assets/links/live-app.svg" width="28" height="23" alt="" align="absmiddle"></picture><strong>Open live app</strong></a> · <a href="https://github.com/lolsico9t5/Log9t5"><picture><img src="assets/links/repository.svg" width="28" height="23" alt="" align="absmiddle"></picture><strong>View repository</strong></a>
+
 ### <a href="https://github.com/lolsico9t5/hmt-restock-radar">HMT Restock Radar<picture><img src="assets/links/open-project.svg" width="27" height="20" alt="" align="absmiddle"></picture></a>
 
 <a href="https://github.com/lolsico9t5/hmt-restock-radar">
