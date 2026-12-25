@@ -9,7 +9,7 @@ const canvas = hero.querySelector(".gathering");
 const dragon = document.querySelector("#creature");
 const breath = document.querySelector("#fire");
 const layers = [image, ...lines];
-const SPREAD = 2.3, COOL = 1.9, FADE = .45;
+const SPREAD = 1.15, COOL = .95, FADE = .25;
 
 const quad = `attribute vec2 a; void main(){ gl_Position = vec4(a,0.,1.); }`;
 const noiseCode = `
@@ -38,14 +38,14 @@ float burned(vec2 p){
 void main(){
   vec2 p=vec2(gl_FragCoord.x,size.y*ratio-gl_FragCoord.y)/ratio;
   float age=burned(p);
-  float heat=age<0.?0.:exp(-age*1.75);
+  float heat=age<0.?0.:exp(-age*3.5);
   float wave=fbm(p/26.+vec2(0.,time*3.4));
   float wide=fbm(p/62.+vec2(4.,time*1.7));
   // Hot metal ripples, then sets into the exact final lettering.
   vec2 melt=(vec2(wave,wide)-.5)*heat*vec2(16.,24.);
   vec4 ink=texture2D(art,(p+melt)/size);
   bool face=p.x>photo.x&&p.y>photo.y&&p.x<photo.x+photo.z&&p.y<photo.y+photo.w;
-  float show=smoothstep(-.03,.07,age);
+  float show=smoothstep(-.02,.04,age);
   vec3 base=ink.a>.001?ink.rgb/ink.a:vec3(0.);
   vec3 hot;
   float mixHeat;
@@ -65,13 +65,13 @@ void main(){
     float k=(float(i)+jitter)*.72+.2;
     vec2 q=p+vec2((wave-.5)*k*9.,k*(5.+wide*7.));
     float young=burned(q);
-    lick+=texture2D(art,q/size).a*(young<0.?0.:exp(-young*3.2))*(1.-k/6.5)*.27;
+    lick+=texture2D(art,q/size).a*(young<0.?0.:exp(-young*5.6))*(1.-k/6.5)*.27;
   }
   lick*=smoothstep(.28,.72,wave+.12);
   if(face) lick*=.28;
   float halo=texture2D(soft,p/size).a*heat*(face?.12:.55);
   // A thin bright rim follows the front across the picture.
-  float rim=exp(-abs(age-.03)*13.)*ink.a*(.6+wave);
+  float rim=exp(-abs(age-.02)*24.)*ink.a*(.6+wave);
   vec3 glow=flame(clamp(lick*.9+.12,0.,1.))*lick+vec3(1.,.36,.08)*halo+vec3(1.,.72,.32)*rim;
   result.rgb+=glow;
   result.a=clamp(result.a+max(glow.r,0.)*.35,0.,1.);
@@ -256,7 +256,7 @@ function forgeIntro() {
     const embers = Array.from({length:width<651?90:190},(_,i) => {
       const place = places[i%places.length];
       return {x:place.x+Math.random()*place.w,y:place.y+Math.random()*place.h,seed:Math.random(),
-        vx:(Math.random()-.35)*70,vy:-40-Math.random()*130,life:.7+Math.random()*1.3,r:2.5+Math.random()*5};
+        vx:(Math.random()-.35)*70,vy:-40-Math.random()*130,life:.5+Math.random()*.9,r:2.5+Math.random()*5};
     });
     const points = new Float32Array(embers.length*4);
     let origin, reach = 1, waited = 0, time = 0, previous = 0;
@@ -277,8 +277,8 @@ function forgeIntro() {
       if (still.matches) { finish(); return; }
       if (!origin) {
         waited += dt;
-        // Light up with the real breath; never leave the page waiting for it.
-        if ((breath?.disabled && photoReady && waited > .3) || waited > 2.4) ignite();
+        // Start as the dragon draws its breath; never leave the page waiting for it.
+        if ((photoReady && (breath?.disabled || waited > .45)) || waited > 1.6) ignite();
         return;
       }
       time += dt;
@@ -315,7 +315,7 @@ function forgeIntro() {
 
 // Touching the portrait or name sets it alight from that point. Each part then
 // joins back together in the order it burned.
-const CELL = 10, WAVE = .7, HOLD = .5, RISE = .2, MEND = 1.7;
+const CELL = 10, WAVE = .45, HOLD = .32, RISE = .15, MEND = 1.1;
 function hoverFire() {
   if (still.matches) return;
   const gl = canvas.getContext("webgl",{alpha:true,premultipliedAlpha:true,antialias:false});
@@ -391,7 +391,7 @@ function hoverFire() {
       const ex = box.x+Math.random()*box.w, ey = box.y+Math.random()*box.h, angle = Math.random()*6.28;
       const throwing = 30+Math.random()*110;
       embers.push({x:ex,y:ey,dx:Math.cos(angle)*throwing,dy:Math.sin(angle)*throwing*.6-50-Math.random()*60,
-        age:-Math.hypot(ex-x,ey-y)/far*WAVE-Math.random()*.3,life:1.5+Math.random()*.7,seed:Math.random(),r:2.5+Math.random()*4.5});
+        age:-Math.hypot(ex-x,ey-y)/far*WAVE-Math.random()*.2,life:1+Math.random()*.5,seed:Math.random(),r:2.5+Math.random()*4.5});
     }
   }
   // Moving around on something already formed leaves a short burning trail.
@@ -462,7 +462,8 @@ function hoverFire() {
     gl.uniform2f(main.at("dragon"),d.left+d.width/2-area.left,d.top+d.height/2-area.top);
     gl.uniform4f(main.at("photo"),photo.x,photo.y,photo.w,photo.h);
     gl.uniform1f(main.at("ratio"),ratio); gl.uniform1f(main.at("time"),time);
-    gl.uniform1f(main.at("light"),parseFloat(lines[0].style.getPropertyValue("--fire-heat")) || 0);
+    gl.uniform1f(main.at("light"),Math.max(...lines.map(line => parseFloat(line.style.getPropertyValue("--fire-heat")) || 0),
+      parseFloat(hero.querySelector(".firelight")?.style.getPropertyValue("--fire-heat")) || 0));
     gl.uniform1f(main.at("throwName"),Math.max(170,Math.min(390,innerWidth*.27)));
     gl.uniform1f(main.at("throwPhoto"),Math.max(150,Math.min(330,innerWidth*.24)));
     gl.drawArrays(gl.TRIANGLES,0,3);
@@ -500,22 +501,26 @@ function firelight() {
   glow.className = "firelight"; glow.setAttribute("aria-hidden","true");
   image.parentElement.append(glow);
   const targets = [...lines,glow];
-  let frame = 0, heat = 0, last = 0, lit = "";
+  let frame = 0, heat = 0, last = 0;
+  const lit = targets.map(() => "");
   function shine(now) {
     frame = requestAnimationFrame(shine);
-    if (now-last < 1000/30-1) return;
+    if (now-last < 1000/24-1) return;
     last = now;
     heat += ((breath?.disabled ? 1 : .42)-heat)*.12;
     const d = dragon.getBoundingClientRect();
     const boxes = targets.map(el => el.getBoundingClientRect());
-    // Nothing to repaint while the dragon rests on its ledge.
-    const state = [d.left,d.top,boxes[0].left,boxes[0].top,heat*50].map(Math.round).join();
-    if (state === lit) return;
-    lit = state;
+    const x = d.left+d.width/2, y = d.top+d.height/2, reach = Math.max(170,Math.min(390,innerWidth*.27));
     targets.forEach((el,i) => {
-      el.style.setProperty("--fire-x",(d.left+d.width/2-boxes[i].left).toFixed(1)+"px");
-      el.style.setProperty("--fire-y",(d.top+d.height/2-boxes[i].top).toFixed(1)+"px");
-      el.style.setProperty("--fire-heat",heat.toFixed(3));
+      const b = boxes[i];
+      // Repaint only what the light can touch, and only when it has moved.
+      const near = x>b.left-reach && x<b.right+reach && y>b.top-reach && y<b.bottom+reach;
+      const state = near ? [(x-b.left)/3,(y-b.top)/3,heat*25].map(Math.round).join() : "";
+      if (state === lit[i]) return;
+      lit[i] = state;
+      el.style.setProperty("--fire-x",near ? (x-b.left).toFixed(1)+"px" : "-999px");
+      el.style.setProperty("--fire-y",near ? (y-b.top).toFixed(1)+"px" : "-999px");
+      el.style.setProperty("--fire-heat",near ? heat.toFixed(3) : "0");
     });
   }
   new IntersectionObserver(([entry]) => {
