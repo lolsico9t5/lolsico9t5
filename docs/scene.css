@@ -97,3 +97,29 @@ a:hover { color: #e4d8ff; }
   .back { padding-bottom: 148px; }
 }
 .light-graphics #deep-sky::before, .light-graphics #deep-sky::after { animation: none; }
+
+.profile .activity-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 740px;
+}
+.profile .activity-heading img {
+  display: block;
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  margin: 0;
+}
+.profile .profile-link {
+  margin-left: auto;
+  padding: 5px 10px;
+  border: 1px solid #545c70;
+  border-radius: 6px;
+  font-size: .875rem;
+  font-weight: 500;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.profile .profile-link:hover, .profile .profile-link:focus-visible { border-color: currentColor; }
+.profile .activity-graph img { display: block; width: 100%; max-width: 740px; height: auto; }
