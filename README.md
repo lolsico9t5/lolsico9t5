@@ -149,10 +149,3 @@ My Game Night Edition prompt became a playable game in **Gemini Canvas**.
 ## <picture><img src="assets/icons/contact.svg" width="36" height="28" align="texttop" alt=""></picture>Get in touch
 
 <a href="https://www.linkedin.com/in/benjamin-franklin-a-4b272b391/"><picture><img src="assets/links/linkedin.svg" width="28" height="23" alt="" align="absmiddle"></picture><strong>LinkedIn</strong></a> · <a href="mailto:abf2k07@gmail.com"><picture><img src="assets/links/email.svg" width="28" height="23" alt="" align="absmiddle"></picture><strong>Email</strong></a> · <a href="https://www.instagram.com/lol_sico_9t5/"><picture><img src="assets/links/instagram.svg" width="28" height="23" alt="" align="absmiddle"></picture><strong>Instagram</strong></a> · <a href="https://github.com/lolsico9t5?tab=repositories"><picture><img src="assets/links/github.svg" width="28" height="23" alt="" align="absmiddle"></picture><strong>GitHub</strong></a>
-
-*Built in Tamil Nadu, India*
-
-<picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="assets/still/colophon.webp">
-  <img src="assets/colophon.svg" width="100%" alt="">
-</picture>
