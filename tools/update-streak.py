@@ -129,54 +129,42 @@ def streaks(days, today):
     return current, longest
 
 
-def date_label(day, today):
-    label = f'{day:%b} {day.day}'
-    return label if day.year == today.year else f'{label}, {day.year}'
-
-
-def range_label(streak, today):
-    start, end, length = streak
-    if not length:
-        return '—'
-    if start == end:
-        return date_label(start, today)
-    return f'{date_label(start, today)} - {date_label(end, today)}'
-
-
 def render(user, created, days, today):
     current, longest = streaks(days, today)
-    total = sum(days.values())
-    # Match the existing navy, lilac and rose card and its three-column layout.
-    return f'''<svg xmlns="http://www.w3.org/2000/svg" width="550" height="195" viewBox="0 0 550 195" role="img" aria-labelledby="title description">
-  <title id="title">{escape(user)}'s GitHub activity</title>
-  <desc id="description">{total:,} total contributions. Current streak {current[2]} days. Longest streak {longest[2]} days.</desc>
-  <style>
-    text {{ font-family: "Segoe UI", Ubuntu, sans-serif; text-anchor: middle; }}
-    .value {{ font-size: 28px; font-weight: 700; fill: #ffdcb8; }}
-    .label {{ font-size: 14px; fill: #f4f2ff; }}
-    .period {{ font-size: 12px; fill: #c8ccdf; }}
-    @media (prefers-reduced-motion: no-preference) {{
-      .stats {{ animation: appear .45s ease-out; }}
-      @keyframes appear {{ from {{ opacity: .55; }} to {{ opacity: 1; }} }}
-    }}
-  </style>
-  <rect x=".5" y=".5" width="549" height="194" rx="4" fill="#121529" stroke="#585777"/>
-  <path d="M183.3 28v142 M366.7 28v142" stroke="#434565" fill="none"/>
-  <g class="stats">
-    <text x="91.7" y="80" class="value">{total:,}</text>
-    <text x="91.7" y="116" class="label">Total Contributions</text>
-    <text x="91.7" y="146" class="period">{date_label(created,today)} - Present</text>
-    <path d="M263 33a40 40 0 1 0 24 0" fill="none" stroke="#b8baff" stroke-width="5"/>
-    <path d="M276 20c1 6-6 9-4 14-2-1-3-3-3-5-4 5-3 12 3 14 9 3 14-8 8-13 0 3-1 4-3 5 2-5 3-9-1-15Z" fill="#f3bdcd"/>
-    <text x="275" y="80" class="value" style="fill:#f4f2ff">{current[2]}</text>
-    <text x="275" y="140" class="label" font-weight="700">Current Streak</text>
-    <text x="275" y="166" class="period">{range_label(current,today)}</text>
-    <text x="458.3" y="80" class="value">{longest[2]}</text>
-    <text x="458.3" y="116" class="label">Longest Streak</text>
-    <text x="458.3" y="146" class="period">{range_label(longest,today)}</text>
-  </g>
-</svg>
-'''
+    first = today - DAY * 364
+    origin = first - DAY * first.weekday()
+    palette = ["#252638", "#4d426c", "#80609b", "#c190c0", "#ffcab8"]
+    elements = []
+
+    def label(x, y, text, size=13, color="#ccc9db", weight=400):
+        elements.append(f'<text x="{x}" y="{y}" fill="{color}" font-size="{size}" font-weight="{weight}">{escape(str(text))}</text>')
+
+    label(24, 32, "Contribution calendar", 21, "#fff2e6", 600)
+    label(24, 57, f"{first:%d %b %Y} – {today:%d %b %Y}")
+    stats = [(24, sum(n for d, n in days.items() if first <= d <= today), "Contributions · 365 days"),
+             (270, current[2], "Current streak · days"), (498, longest[2], "Longest streak · days")]
+    for x, value, name in stats:
+        label(x, 99, f"{value:,}", 32, "#ffe2cf", 650)
+        label(x, 122, name)
+    for offset in range(365):
+        day = first + DAY * offset
+        week, row = divmod((day-origin).days, 7)
+        x, y = 28 + week*13, 164 + row*13
+        if day.day == 1 and day <= today - DAY*12:
+            label(x, 154, day.strftime("%b"), 12)
+        count = days.get(day, 0)
+        level = sum(count >= threshold for threshold in [1, 3, 6, 10])
+        elements.append(f'<rect x="{x}" y="{y}" width="10" height="10" rx="3" fill="{palette[level]}"><title>{day}: {count} contributions</title></rect>')
+    label(24, 281, "Daily contributions")
+    for i, color in enumerate(palette):
+        x = 365 + i*70
+        elements.append(f'<rect x="{x}" y="271" width="10" height="10" rx="3" fill="{color}"/>')
+        label(x+15, 281, ["0", "1–2", "3–5", "6–9", "10+"][i], 12)
+    return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 740 302" width="740" height="302" role="img" aria-labelledby="title desc" font-family="Segoe UI, sans-serif">'
+            f'<title id="title">{escape(user)}’s contribution calendar</title>'
+            f'<desc id="desc">{stats[0][1]} contributions over 365 days. Current streak {current[2]} days. Longest streak {longest[2]} days.</desc>'
+            '<rect width="740" height="302" rx="16" fill="#151523"/>'
+            + "\n".join(elements) + '</svg>\n')
 
 
 def update(user, output, today):
