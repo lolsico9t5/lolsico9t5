@@ -17,12 +17,6 @@ Second-year **B.E. Computer Science and Engineering** student with a strong foun
 
 Completed a web development internship at Aturing Neural Genesis Labs, serves as an **AWS Student Builder Campus Leader** and **GeeksforGeeks Campus Mantri**, and builds AI-assisted applications with Amazon Bedrock, Kiro, and Claude. Won **first place at EUREKA! 2026** (E-Cell, IIT Bombay) and focuses on software development, AI-enabled applications, and practical problem-solving.
 
-## <picture><img src="assets/icons/activity.svg" width="36" height="28" align="texttop" alt=""></picture>GitHub activity
-
-<p align="center">
-  <a href="https://github.com/lolsico9t5"><img src="docs/github-calendar.svg" width="740" align="top" alt="GitHub activity for lolsico9t5: 365-day contribution calendar, current streak, and longest streak"></a>
-</p>
-
 <a name="projects"></a>
 
 ## <picture><img src="assets/icons/projects.svg" width="36" height="28" align="texttop" alt=""></picture>Featured projects
@@ -114,6 +108,12 @@ My Game Night Edition prompt became a playable game in **Gemini Canvas**.
 - **Oracle SQL** · Database design and querying
 - **Python** · Backend development and automation
 - **AWS** · Cloud architecture
+
+## <picture><img src="assets/icons/activity.svg" width="36" height="28" align="texttop" alt=""></picture>GitHub activity
+
+<p align="center">
+  <a href="https://github.com/lolsico9t5"><img src="docs/github-calendar.svg" width="740" align="top" alt="GitHub activity for lolsico9t5: lifetime contributions, activity calendar, current streak, and longest streak"></a>
+</p>
 
 <a name="contact"></a>
 

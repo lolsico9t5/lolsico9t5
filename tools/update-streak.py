@@ -141,7 +141,7 @@ def render(user, created, days, today):
 
     label(24, 32, "Contribution calendar", 21, "#fff2e6", 600)
     label(24, 57, f"{first:%d %b %Y} – {today:%d %b %Y}")
-    stats = [(24, sum(n for d, n in days.items() if first <= d <= today), "Contributions · 365 days"),
+    stats = [(24, sum(days.values()), "Lifetime contributions"),
              (270, current[2], "Current streak · days"), (498, longest[2], "Longest streak · days")]
     for x, value, name in stats:
         label(x, 99, f"{value:,}", 32, "#ffe2cf", 650)
@@ -162,7 +162,7 @@ def render(user, created, days, today):
         label(x+15, 281, ["0", "1–2", "3–5", "6–9", "10+"][i], 12)
     return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 740 302" width="740" height="302" role="img" aria-labelledby="title desc" font-family="Segoe UI, sans-serif">'
             f'<title id="title">{escape(user)}’s contribution calendar</title>'
-            f'<desc id="desc">{stats[0][1]} contributions over 365 days. Current streak {current[2]} days. Longest streak {longest[2]} days.</desc>'
+            f'<desc id="desc">{stats[0][1]} lifetime contributions since {created:%d %b %Y}. Current streak {current[2]} days. Longest streak {longest[2]} days.</desc>'
             '<rect width="740" height="302" rx="16" fill="#151523"/>'
             + "\n".join(elements) + '</svg>\n')
 
