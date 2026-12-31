@@ -30,6 +30,7 @@ def build(rendered):
     rendered = rendered.replace(' dir="auto"', '')
     rendered = re.sub(r'\s*<p>\s*<a href="https://lolsico9t5\.github\.io/lolsico9t5/(?:\?[^"]*)?"[^>]*>.*?</a>\s*</p>',
                       '', rendered, count=1, flags=re.S)
+    rendered = rendered.replace('src="docs/github-calendar.svg"', 'src="github-calendar.svg"')
     # The website has its own portrait header and planet navigation above this content.
     _, about_heading, sections = rendered.partition('<h2 id="about">')
     if not about_heading:

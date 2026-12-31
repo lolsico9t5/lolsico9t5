@@ -1,5 +1,5 @@
 // Each site reads the same published SVG as the profile README.
-const card = document.querySelector('img[data-live-streak], img[src$="/activity-card/github-streak.svg"]');
+const card = document.querySelector('img[data-live-streak], img[src$="github-calendar.svg"]');
 if (card) {
   const url = card.dataset.liveStreak || card.src;
   const interval = 5 * 60 * 1000;

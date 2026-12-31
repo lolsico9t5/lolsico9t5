@@ -25,11 +25,17 @@ Second-year Computer Science and Engineering Student at SKCET
 
 Second-year **B.E. Computer Science and Engineering** student with a strong foundation in C++, Java, SQL, web technologies, and cloud computing.
 
-Interned at Vercelutions and serves as an **AWS Student Builder Campus Leader** and **GeeksforGeeks Campus Mantri**.
+Completed a web development internship at Aturing Neural Genesis Labs and serves as an **AWS Student Builder Campus Leader** and **GeeksforGeeks Campus Mantri**.
 
 Builds AI-assisted applications with Amazon Bedrock, Kiro, and Claude.
 
 Won **first place at EUREKA! 2026** (E-Cell, IIT Bombay) and focuses on software development, AI-enabled applications, and practical problem-solving.<br clear="right">
+
+## <picture><img src="assets/icons/activity.svg" width="36" height="28" align="texttop" alt=""></picture>GitHub activity
+
+<p align="center">
+  <a href="https://github.com/lolsico9t5"><img src="docs/github-calendar.svg" width="740" align="top" alt="GitHub activity for lolsico9t5: 365-day contribution calendar, current streak, and longest streak"></a>
+</p>
 
 <a name="projects"></a>
 
@@ -84,7 +90,9 @@ An n8n workflow that turns Gmail snippets into a **prioritized inbox in Notion**
 
 ## <picture><img src="assets/icons/experience.svg" width="36" height="28" align="texttop" alt=""></picture>Experience and leadership
 
-➤**Intern, Vercelutions**
+➤**Web Development Intern, Aturing Neural Genesis Labs**<br>
+*November 1–30, 2026*<br>
+Built responsive, interactive web pages using HTML, CSS, and JavaScript. Assisted with backend integration and took part in UI/UX reviews.
 
 ➤**Student Builder Campus Leader, AWS**<br>
 *August to September 2026*<br>
@@ -135,12 +143,6 @@ My Game Night Edition prompt became a playable game in **Gemini Canvas**.
 - **Oracle SQL** · Database design and querying
 - **Python** · Backend development and automation
 - **AWS** · Cloud architecture
-
-## <picture><img src="assets/icons/activity.svg" width="36" height="28" align="texttop" alt=""></picture>GitHub activity
-
-<p align="center">
-  <a href="https://github.com/lolsico9t5"><img src="https://raw.githubusercontent.com/lolsico9t5/lolsico9t5/activity-card/github-streak.svg" width="740" align="top" alt="GitHub activity for lolsico9t5: 365-day contribution calendar, current streak, and longest streak"></a>
-</p>
 
 <a name="contact"></a>
 

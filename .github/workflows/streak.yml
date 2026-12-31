@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: write
+  pages: write
 concurrency:
   group: public-contribution-streak
   cancel-in-progress: false
@@ -26,19 +27,17 @@ jobs:
       - name: Read the public GitHub calendar
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: python3 tools/update-streak.py --user lolsico9t5 --output "$RUNNER_TEMP/github-streak.svg"
-      - name: Publish changed artwork on its own branch
+        run: python3 tools/update-streak.py --user lolsico9t5 --output docs/github-calendar.svg
+      - name: Publish the validated card through GitHub Pages
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          target="$RUNNER_TEMP/activity-card"
-          if git ls-remote --exit-code --heads origin activity-card > /dev/null; then
-            git fetch origin refs/heads/activity-card:refs/remotes/origin/activity-card
-            git worktree add --detach "$target" origin/activity-card
-          else
-            git worktree add --orphan -b activity-card "$target"
+          git add -- docs/github-calendar.svg
+          if ! git diff --cached --quiet; then
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Refresh published activity card'
+            git push origin HEAD:main
           fi
-          cp "$RUNNER_TEMP/github-streak.svg" "$target/github-streak.svg"
-          git -C "$target" add -- github-streak.svg
-          if ! git -C "$target" diff --cached --quiet; then
-            git -C "$target" -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Refresh contribution card from GitHub'
-            git -C "$target" push origin HEAD:refs/heads/activity-card
+          latest_build=$(gh api "repos/$GITHUB_REPOSITORY/pages/builds/latest" --jq '.commit + ":" + .status')
+          if [ "$latest_build" != "$(git rev-parse HEAD):built" ]; then
+            gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds" --silent
           fi
